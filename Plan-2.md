@@ -277,7 +277,7 @@ La aplicación de la racionalización por cortocircuito bajo la especificación 
 # 3. Casos de Prueba Derivados de las Tablas de Decisión
 
 ## 3.1 Casos de Prueba para Registrar Préstamo (RF06)
-
+No se puede realizar por la interfaz o esta no la permite CP-DT-03 — Error por libro inexistente (Regla R6) y CP-DT-05 — Error por usuario inexistente (Regla R4)
 ---
 
 ### CP-DT-01 — Préstamo exitoso con datos válidos (Regla R2)
@@ -441,7 +441,7 @@ La aplicación de la racionalización por cortocircuito bajo la especificación 
 ---
 
 ## 3.3 Casos de Prueba para Registrar Libro (RF01)
-
+Aquí faltan mas casos de prueba CP-DT-19 — Error por autor vacio, CP-DT-20 — Error por categoría vacía, CP-DT-21 — Error por stock vacío
 ---
 
 ### CP-DT-13 — Error por objeto libro nulo (Regla R1)
