@@ -797,7 +797,7 @@ Este documento recopila todos los casos de prueba diseñados para validar las tr
 
 ---
 
-## 5.3 Matrices de Trazabilidad: Transición → Caso de Prueba
+## 5.2 Matrices de Trazabilidad: Transición → Caso de Prueba
 
 ### Modelo 1: Ciclo de Vida del Préstamo
 | Transición Evaluada | Tipo | Caso de Prueba |
