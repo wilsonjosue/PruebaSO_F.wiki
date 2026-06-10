@@ -658,10 +658,10 @@ Este modelo describe la evolución temporal de la transacción de préstamo sobr
 ### Estados Identificados
 | ID | Estado | Descripción | Evidencia observable en la UI |
 |----|--------|-------------|-------------------------------|
-| S0 | **Libro Disponible, Sin Préstamos** | El libro tiene stock > 0 y ningún préstamo activo en BD. | Badge "Disponible"; botón "Eliminar" funcional. |
-| S1 | **Libro Disponible, Con Préstamos** | El libro tiene stock > 0 y al menos un préstamo activo. | Badge "Disponible"; préstamos activos listados; botón "Eliminar" bloqueado. |
-| S2 | **Libro Agotado, Con Préstamos** | El libro tiene stock = 0 y al menos un préstamo activo. | Badge "Agotado"; libro gris en selector; botón "Eliminar" bloqueado. |
-| S3 | **Libro Disponible, Préstamos Devueltos** | El stock fue restaurado y no hay préstamos activos. | Badge "Disponible"; préstamo desaparece de activos; "Eliminar" funcional. |
+| S0 | **Libro Disponible, Sin Préstamos** | El libro tiene stock > 0 y ningún préstamo activo en BD. | estado "Disponible"; botón "Eliminar" funcional. |
+| S1 | **Libro Disponible, Con Préstamos** | El libro tiene stock > 0 y al menos un préstamo activo. | estado "Disponible"; préstamos activos listados; botón "Eliminar" bloqueado. |
+| S2 | **Libro Agotado, Con Préstamos** | El libro tiene stock = 0 y al menos un préstamo activo. | estado "Agotado"; libro gris en selector; botón "Eliminar" bloqueado. |
+| S3 | **Libro Disponible, Préstamos Devueltos** | El stock fue restaurado y no hay préstamos activos. | estado "Disponible"; préstamo desaparece de activos; "Eliminar" funcional. |
 
 ### Eventos e Hitos
 * **E1:** Registrar Préstamo (quedando stock > 0)
@@ -721,9 +721,9 @@ Este documento recopila todos los casos de prueba diseñados para validar las tr
 | **Objetivo** | Verificar el ciclo de vida de un préstamo individual cuando el libro tiene stock inicial = 1, transicionando a Agotado y luego a Devuelto. |
 | **Precondiciones** | Libro `L10` registrado con stock = 1 y badge "Disponible" (S0).<br>Usuario `U10` registrado en el sistema. |
 | **Datos de Entrada** | `libroCodigo = "L10"`<br>`usuarioCodigo = "U10"` |
-| **Pasos** | 1. Registrar un préstamo del libro `L10` al usuario `U10`.<br>2. Verificar en el catálogo que el stock de `L10` baja a 0 y su badge cambia a "Agotado" (S2).<br>3. Navegar a la tabla de préstamos activos, seleccionar el préstamo correspondiente a `L10` e iniciar su devolución. |
+| **Pasos** | 1. Registrar un préstamo del libro `L10` al usuario `U10`.<br>2. Verificar en el catálogo que el stock de `L10` baja a 0 y su estado cambia a "Agotado" (S2).<br>3. Navegar a la tabla de préstamos activos, seleccionar el préstamo correspondiente a `L10` e iniciar su devolución. |
 | **Resultado Esperado** | El préstamo se registra exitosamente. Al agotarse el stock, el libro cambia de S0 a S2. Al registrarse la devolución del único préstamo activo, el préstamo pasa a inactivo, el stock final de `L10` se restaura a 1 y vuelve a mostrarse como "Disponible" (S3). |
-| **Evidencia Sugerida** | Captura del stock de libros y de la tabla de activos antes y después de realizar la devolución. |
+| **Evidencia** | Captura del stock de libros y de la tabla de activos antes y después de realizar la devolución. |
 
 ---
 
@@ -737,7 +737,7 @@ Este documento recopila todos los casos de prueba diseñados para validar las tr
 | **Datos de Entrada** | `libroCodigo = "L11"`<br>`usuarioCodigo = "U10"` |
 | **Pasos** | 1. Registrar un préstamo del libro `L11` al usuario `U10`.<br>2. Navegar al catálogo de libros y comprobar el estado e inventario de `L11`. |
 | **Resultado Esperado** | El préstamo se guarda con éxito. El stock disminuye a 2, manteniendo el badge de disponibilidad "Disponible" (S1). |
-| **Evidencia Sugerida** | Captura de pantalla de la fila del libro `L11` en el catálogo de libros mostrando stock = 2. |
+| **Evidencia** | Captura de pantalla de la fila del libro `L11` en el catálogo de libros mostrando stock = 2. |
 
 ---
 
@@ -749,9 +749,9 @@ Este documento recopila todos los casos de prueba diseñados para validar las tr
 | **Objetivo** | Verificar que el sistema bloquea y rechaza la creación de préstamos si el stock del libro seleccionado es igual a 0. |
 | **Precondiciones** | El libro `L10` tiene stock = 0 en catálogo (S2).<br>El usuario `U10` está registrado. |
 | **Datos de Entrada** | `libroCodigo = "L10"`<br>`usuarioCodigo = "U10"` |
-| **Pasos** | 1. Forzar una petición POST directa a `/prestamos/registrar` con `libroCodigo = "L10"` y `usuarioCodigo = "U10"` para bypass de deshabilitación de la UI. |
-| **Resultado Esperado** | La solicitud es rechazada en la capa de servicios del backend. Se lanza una excepción `IllegalStateException` con el mensaje: "El libro con código L10 no tiene stock disponible para préstamo". No se crea ningún registro de préstamo. |
-| **Evidencia Sugerida** | Traza del log del servidor con la excepción lanzada. |
+| **Pasos** | 1. Realizar una petición directa a `/prestamos/registrar` con `libroCodigo = "L10"` y `usuarioCodigo = "U10"` para la UI. |
+| **Resultado Esperado** | La solicitud es rechazada en los servicios. No se crea ningún registro de préstamo. |
+| **Evidencia** | Traza del servidor con la excepción lanzada. |
 
 ---
 
@@ -761,11 +761,11 @@ Este documento recopila todos los casos de prueba diseñados para validar las tr
 |---|---|
 | **ID** | CP-ST-04 |
 | **Objetivo** | Verificar que no se puede realizar la devolución de un préstamo que ya está inactivo (devuelto). |
-| **Precondiciones** | Se cuenta con un préstamo registrado previamente con ID `5` marcado como devuelto (`activo = false`) (S3). |
-| **Datos de Entrada** | `prestamoId = 5` |
-| **Pasos** | 1. Enviar una petición HTTP POST directa a `/prestamos/devolver/5` simulando una re-ejecución del evento. |
-| **Resultado Esperado** | El sistema backend valida el estado del préstamo, detecta que ya no está activo y lanza una excepción `IllegalStateException` con el mensaje: "El préstamo ya ha sido devuelto". El stock del libro y el estado de la base de datos permanecen sin cambios. |
-| **Evidencia Sugerida** | Captura del error o la traza de excepción en la consola de Spring Boot. |
+| **Precondiciones** | Se cuenta con un préstamo registrado previamente con ID `1` marcado como devuelto (`activo = false`) (S3). |
+| **Datos de Entrada** | `prestamoId = 1` |
+| **Pasos** | 1. Enviar una petición directa a `/prestamos/devolver/1` simulando una re-ejecución del evento. |
+| **Resultado Esperado** | El sistema valida el estado del préstamo, detecta que ya no está activo. El stock del libro y el estado de la base de datos permanecen sin cambios. |
+| **Evidencia** | Captura del error o la traza de excepción en la consola de Spring Boot. |
 
 ---
 
@@ -777,9 +777,9 @@ Este documento recopila todos los casos de prueba diseñados para validar las tr
 | **Objetivo** | Verificar que no se permite la eliminación del catálogo de libros que poseen transacciones de préstamo vigentes. |
 | **Precondiciones** | El libro `L10` posee al menos un préstamo activo registrado en la base de datos (Estado S1 o S2). |
 | **Datos de Entrada** | `codigo = "L10"` |
-| **Pasos** | 1. Intentar forzar la eliminación del libro `L10` enviando una petición HTTP POST a `/libros/eliminar/L10`. |
-| **Resultado Esperado** | La operación es denegada por la capa de negocio. Se lanza una excepción `IllegalStateException` indicando: "No se puede eliminar el libro porque tiene préstamos activos". El libro permanece en el catálogo. |
-| **Evidencia Sugerida** | Alerta de error desplegada en la interfaz tras la redirección del controlador. |
+| **Pasos** | 1. Intenta la eliminación del libro `L10` realizando una petición a `/libros/eliminar/L10`. |
+| **Resultado Esperado** | La operación es denegada. Se lanza una excepción indicando: "No se puede eliminar el libro porque tiene préstamos activos". El libro permanece en el catálogo. |
+| **Evidencia** | Alerta de error desplegada en la interfaz tras la redirección del controlador. |
 
 ---
 
@@ -793,7 +793,7 @@ Este documento recopila todos los casos de prueba diseñados para validar las tr
 | **Datos de Entrada** | `codigo = "L12"` |
 | **Pasos** | 1. Ingresar a la sección de Libros (`/libros`).<br>2. Localizar la fila correspondiente a `L12` y presionar el botón "Eliminar (RF03)". |
 | **Resultado Esperado** | El libro se elimina con éxito. Se muestra el mensaje "Libro eliminado exitosamente" y el registro desaparece permanentemente del catálogo y de la base de datos. |
-| **Evidencia Sugerida** | Captura de pantalla de la UI tras la eliminación demostrando que `L12` ya no se encuentra listado. |
+| **Evidencia** | Captura de pantalla de la UI tras la eliminación demostrando que `L12` ya no se encuentra listado. |
 
 ---
 
