@@ -11,7 +11,7 @@
 
 ### Funcionalidad seleccionada
 
-El método `registrarPrestamo(String libroCodigo, String usuarioCodigo)` del servicio [BibliotecaService.java](file:///c:/Users/danie/OneDrive/Documentos/Lab_PruebasDeSoftware/TestBlackBoxOtrogrupo/PS_Lab05/src/main/java/biblioteca/service/BibliotecaService.java#L117-L140).
+Se eligió la funcionalidad de registrar prestamo.
 
 ### Justificación
 
@@ -25,7 +25,7 @@ La operación de registrar un préstamo evalúa **múltiples condiciones lógica
 | C4 | ¿El usuario existe en el sistema? | Búsqueda en sistema |
 | C5 | ¿El libro tiene stock disponible (stock > 0)? | Verificación de disponibilidad |
 
-Estas **5 condiciones binarias** interactúan para producir diferentes resultados (préstamo exitoso, o mensajes de error específicos), lo que genera un escenario ideal para la técnica de Tabla de Decisión. La evaluación se realiza de forma secuencial (cortocircuito), lo cual permite racionalizar la tabla a un número manejable de reglas.
+Estas **5 condiciones ** interactúan para producir diferentes resultados (préstamo exitoso, o mensajes de error específicos), lo que genera un escenario ideal para la técnica de Tabla de Decisión. La evaluación se realiza de forma secuencial, lo cual permite racionalizar la tabla a un número manejable de reglas.
 
 ---
 
@@ -33,11 +33,11 @@ Estas **5 condiciones binarias** interactúan para producir diferentes resultado
 
 ### Funcionalidad seleccionada
 
-El método `registrarUsuario(Usuario usuario)` del servicio [BibliotecaService.java](file:///c:/Users/danie/OneDrive/Documentos/Lab_PruebasDeSoftware/TestBlackBoxOtrogrupo/PS_Lab05/src/main/java/biblioteca/service/BibliotecaService.java#L78-L95).
+Se eligió la funcionalidad de poder registrar usuarios.
 
 ### Justificación
 
-La creación de un usuario requiere validar de forma conjunta diversos campos de la entidad [Usuario.java](file:///c:/Users/danie/OneDrive/Documentos/Lab_PruebasDeSoftware/TestBlackBoxOtrogrupo/PS_Lab05/src/main/java/biblioteca/model/Usuario.java). La técnica de Tabla de Decisión se aplica aquí para mapear combinaciones de campos obligatorios vacíos y restricciones de unicidad del código de usuario. Las condiciones lógicas son:
+La creación de un usuario requiere validar de forma conjunta diversos campos de la entidad. La técnica de Tabla de Decisión se aplica aquí para mapear combinaciones de campos obligatorios vacíos y restricciones de unicidad. Las condiciones lógicas son:
 
 | # | Condición lógica | Origen observable |
 |---|-----------------|-------------------|
@@ -55,11 +55,11 @@ Estas **5 condiciones** determinan si el usuario se guarda en el repositorio o s
 
 ### Funcionalidad seleccionada
 
-El método `registrarLibro(Libro libro)` del servicio [BibliotecaService.java](file:///c:/Users/danie/OneDrive/Documentos/Lab_PruebasDeSoftware/TestBlackBoxOtrogrupo/PS_Lab05/src/main/java/biblioteca/service/BibliotecaService.java#L35-L52).
+Se eligió la funcionalidad de poder registrar libros.
 
 ### Justificación
 
-El registro de un libro en el catálogo evalúa tanto la existencia de campos mínimos obligatorios como restricciones numéricas y de duplicidad para la entidad [Libro.java](file:///c:/Users/danie/OneDrive/Documentos/Lab_PruebasDeSoftware/TestBlackBoxOtrogrupo/PS_Lab05/src/main/java/biblioteca/model/Libro.java). Las condiciones lógicas son:
+El registro de un libro en el catálogo evalúa tanto la existencia de campos mínimos obligatorios como restricciones numéricas y de duplicidad para la entidad. Las condiciones lógicas son:
 
 | # | Condición lógica | Origen observable |
 |---|-----------------|-------------------|
@@ -77,7 +77,7 @@ La combinación de estas **5 condiciones** determina si la entidad se persiste e
 
 ### Funcionalidad seleccionada
 
-El ciclo de vida del préstamo, a través de los métodos `registrarPrestamo()` y `registrarDevolucion()` de [BibliotecaService.java](file:///c:/Users/danie/OneDrive/Documentos/Lab_PruebasDeSoftware/TestBlackBoxOtrogrupo/PS_Lab05/src/main/java/biblioteca/service/BibliotecaService.java) y el cambio en el estado `activo` de la entidad [Prestamo.java](file:///c:/Users/danie/OneDrive/Documentos/Lab_PruebasDeSoftware/TestBlackBoxOtrogrupo/PS_Lab05/src/main/java/biblioteca/model/Prestamo.java).
+El ciclo de vida del préstamo, a través de registrar Prestamos, registrar Devoluciones  y el cambio en el estado activo de la entidad muestra una secuencia clara.
 
 ### Justificación
 
@@ -89,23 +89,6 @@ La aplicación de la técnica de transición de estados permite verificar el com
 
 ---
 
-## 1.5 Transición de Estados 2 → **Ciclo de Vida del Libro (RF01 + RF06 + RF07 + RF03)**
-
-### Funcionalidad seleccionada
-
-El ciclo de vida completo de un libro catalogado, que abarca desde su registro inicial, cambios en su stock e inventario a través de préstamos y devoluciones, hasta su eliminación definitiva del sistema.
-
-### Justificación
-
-A diferencia del préstamo, que es una transacción de corta duración con una transición simple, la entidad **Libro** posee un ciclo de vida persistente y dinámico regido por su disponibilidad (stock) y la existencia de préstamos vinculados. Los estados observables son:
-
-* **No Registrado (Estado Inicial/Final)**
-* **Disponible (Sin Préstamos Activos):** Libro en catálogo, stock > 0, libre de préstamos activos (se puede eliminar).
-* **Disponible (Con Préstamos Activos):** Libro en catálogo, stock > 0, pero con copias prestadas activamente (bloquea eliminación).
-* **Agotado (Con Préstamos Activos):** Libro en catálogo, stock = 0 debido a préstamos, sin copias en estante (bloquea eliminación y nuevos préstamos).
-* **Agotado (Sin Préstamos Activos):** Libro registrado con stock inicial de 0. No tiene préstamos activos, pero está agotado (se puede eliminar).
-
-Esta estructura de estados modela de manera genuina cómo las operaciones de inventario afectan la posibilidad de realizar otras acciones, permitiendo diseñar pruebas basadas en secuencias lógicas de transiciones permitidas e inválidas de caja negra.
 
 ---
 
@@ -117,12 +100,10 @@ Esta estructura de estados modela de manera genuina cómo las operaciones de inv
 | **Tabla de Decisión 2** | Registrar Usuario (RF04) | RF04 | 5 condiciones que mapean campos requeridos y validación de duplicidad en DB. |
 | **Tabla de Decisión 3** | Registrar Libro (RF01) | RF01 | 5 condiciones lógicas que validan campos requeridos, valores límite numéricos (stock >= 0) y duplicidad. |
 | **Transición de Estados 1** | Ciclo de Vida del Préstamo | RF06, RF07 | Transición de transacciones (Activo -> Devuelto), validaciones de acciones duplicadas. |
-| **Transición de Estados 2** | Ciclo de Vida del Libro | RF01, RF06, RF07, RF03 | Estados derivados de stock e inventario activo, control de eliminación con préstamos. |
 
 # 2. Tablas de Decisión del Sistema
 
-Este documento presenta las tablas de decisión desarrolladas para las funcionalidades críticas del Sistema de Biblioteca Inteligente, basadas en la lógica de caja negra y validadas con el backend en [BibliotecaService.java](file:///c:/Users/danie/OneDrive/Documentos/Lab_PruebasDeSoftware/TestBlackBoxOtrogrupo/PS_Lab05/src/main/java/biblioteca/service/BibliotecaService.java).
-
+Este documento presenta las tablas de decisión desarrolladas para las funcionalidades críticas del Sistema de Biblioteca Inteligente, basadas en la lógica de caja negra y validadas con la interfaz.
 ---
 
 ## 2.1 Tabla de Decisión 1 — Registrar Préstamo (RF06)
@@ -185,12 +166,12 @@ Debido a esta ejecución secuencial con excepciones inmediatas, de las $2^5 = 32
 
 ### e. Design the Derived Test Cases
 
-Se derivan los siguientes 6 casos de prueba (detallados en [03_Casos_Prueba_Tabla_Decision.md](file:///c:/Users/danie/OneDrive/Documentos/Lab_PruebasDeSoftware/TestBlackBoxOtrogrupo/PS_Lab05/plan/03_Casos_Prueba_Tabla_Decision.md#31-casos-de-prueba-para-registrar-préstamo-rf06)):
+Se derivan los siguientes 6 casos de prueba:
 * **CP-DT-01** (Derivado de **R6**): Registro exitoso de préstamo con datos válidos y stock disponible.
-* **CP-DT-02** (Derivado de **R1**): Rechazo por código de libro vacío. (Bypass de UI requerido).
-* **CP-DT-03** (Derivado de **R3**): Rechazo por libro inexistente. (Bypass de UI requerido).
-* **CP-DT-04** (Derivado de **R2**): Rechazo por código de usuario vacío. (Bypass de UI requerido).
-* **CP-DT-05** (Derivado de **R4**): Rechazo por usuario inexistente. (Bypass de UI requerido).
+* **CP-DT-02** (Derivado de **R1**): Rechazo por código de libro vacío. (UI requerido).
+* **CP-DT-03** (Derivado de **R3**): Rechazo por libro inexistente. (UI requerido).
+* **CP-DT-04** (Derivado de **R2**): Rechazo por código de usuario vacío. (UI requerido).
+* **CP-DT-05** (Derivado de **R4**): Rechazo por usuario inexistente. (UI requerido).
 * **CP-DT-06** (Derivado de **R5**): Rechazo por libro sin stock disponible (stock = 0).
 
 ---
@@ -253,7 +234,7 @@ De las $2^5 = 32$ combinaciones teóricas, se racionalizan a **6 reglas efectiva
 
 ### e. Design the Derived Test Cases
 
-Se derivan los siguientes 6 casos de prueba (detallados en [03_Casos_Prueba_Tabla_Decision.md](file:///c:/Users/danie/OneDrive/Documentos/Lab_PruebasDeSoftware/TestBlackBoxOtrogrupo/PS_Lab05/plan/03_Casos_Prueba_Tabla_Decision.md#32-casos-de-prueba-para-registrar-usuario-rf04)):
+Se derivan los siguientes 6 casos de prueba:
 * **CP-DT-07** (Derivado de **R1**): Error por objeto usuario nulo (capa servicio).
 * **CP-DT-08** (Derivado de **R2**): Error por código de usuario vacío.
 * **CP-DT-09** (Derivado de **R3**): Error por nombre de usuario vacío.
