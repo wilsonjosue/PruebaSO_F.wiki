@@ -511,7 +511,7 @@ Este documento presenta el diseño detallado de los casos de prueba derivados de
 | ID | CP-DT-12 |
 | Objective | Verificar el registro correcto de un nuevo usuario en la base de datos cuando se ingresan datos correctos y completos con código único. |
 | Preconditions | El código `U102` no existe registrado en el sistema. |
-| Input Data | `usuario.codigo = "U102"`<br>`usuario.nombre = "Daniel Prado"`<br>`usuario.email = "dprado@mail.com"` |
+| Input Data | `usuario.codigo = "U103"`<br>`usuario.nombre = "Daniel Prado"`<br>`usuario.email = "dprado@mail.com"` |
 | Test Steps | 1. Registrar el usuario mediante el formulario en `/usuarios` con el código `U102`, nombre `Daniel Prado` e email `dprado@mail.com`.<br>2. Presionar "Registrar Usuario".<br>3. Buscar al usuario registrado en la tabla del catálogo de usuarios. |
 | Expected Result | Mensaje de éxito en la interfaz: "Usuario registrado exitosamente". El registro aparece en la tabla con sus campos correspondientes. |
 | Suggested Evidence | Captura de pantalla de la tabla de usuarios mostrando el nuevo lector agregado. |
