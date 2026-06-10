@@ -695,81 +695,17 @@ Este modelo describe la evolución temporal de la transacción de préstamo sobr
 S0 ──[E3: Préstamo (stock=1)]──→ S2 ──[E2: Devolución]──→ S3 ──[E1: Nuevo Préstamo]──→ S1
 ```
 
----
-
-## 4.2 Modelo de Transición de Estados 2 — Ciclo de Vida del Libro
-
-Este modelo se enfoca en la entidad **Libro** a nivel global en el sistema, desde que no existe en el catálogo, pasando por sus variaciones de inventario y estado físico de stock, hasta que es borrado de manera permanente.
-
-### Estados Identificados (Modelo 2)
-| ID | Estado | Descripción | Evidencia observable en la UI |
-|----|--------|-------------|-------------------------------|
-| S0 | **Inexistente / No Registrado** | El libro no figura en la base de datos de la biblioteca. | No aparece en búsquedas ni en desplegables. |
-| S1 | **Disponible (Sin Préstamos Activos)** | El libro está registrado, stock > 0 y ningún ejemplar ha sido prestado activamente. | Badge "Disponible"; stock > 0; botón "Eliminar" habilitado. |
-| S2 | **Disponible (Con Préstamos Activos)** | El libro está registrado, stock > 0 pero tiene al menos una copia prestada activamente. | Badge "Disponible"; stock > 0; botón "Eliminar" deshabilitado. |
-| S3 | **Agotado (Con Préstamos Activos)** | El libro está registrado, stock = 0 y todas las copias están prestadas activamente. | Badge "Agotado"; stock = 0; deshabilitado en selectores; botón "Eliminar" deshabilitado. |
-| S4 | **Agotado (Sin Préstamos Activos)** | El libro está registrado con stock inicial de 0. No tiene préstamos activos. | Badge "Agotado"; stock = 0; deshabilitado en selectores; botón "Eliminar" habilitado. |
-
-### Eventos e Hitos (Modelo 2)
-* **E1:** Registrar Libro con stock > 0 (`registrarLibro`)
-* **E2:** Registrar Libro con stock = 0 (`registrarLibro`)
-* **E3:** Registrar Préstamo que reduce el stock pero mantiene stock > 0 (`registrarPrestamo`)
-* **E4:** Registrar Préstamo que reduce el stock a 0 (`registrarPrestamo`)
-* **E5:** Registrar Devolución que incrementa el stock pero quedan préstamos activos (`registrarDevolucion`)
-* **E6:** Registrar Devolución que restaura todas las copias y limpia préstamos activos (`registrarDevolucion`)
-* **E7:** Eliminar Libro del catálogo (`eliminarLibro`)
-* **E8:** Intentar Eliminar (con préstamos activos) (Error)
-* **E9:** Intentar Préstamo (con stock = 0) (Error)
-
-### Tabla de Transiciones (Modelo 2)
-| Estado actual | Evento | Estado siguiente | Acción/Resultado |
-|---------------|--------|-----------------|------------------|
-| S0 (Inexistente) | E1: Registrar (stock > 0) | S1 | Libro creado; aparece en catálogo como Disponible |
-| S0 (Inexistente) | E2: Registrar (stock = 0) | S4 | Libro creado; aparece en catálogo como Agotado |
-| S1 (Disp. sin prest)| E3: Préstamo (quedan copias)| S2 | Préstamo creado; stock se reduce; botón eliminar se bloquea |
-| S1 (Disp. sin prest)| E4: Préstamo (se agota stock)| S3 | Préstamo creado; stock llega a 0; cambia a Agotado |
-| S1 (Disp. sin prest)| E7: Eliminar Libro | S0 | Libro eliminado físicamente de la base de datos |
-| S2 (Disp. con prest)| E3: Préstamo (quedan copias)| S2 | Nuevo préstamo creado; stock se reduce más |
-| S2 (Disp. con prest)| E4: Préstamo (se agota stock)| S3 | Nuevo préstamo creado; stock llega a 0; cambia a Agotado |
-| S2 (Disp. con prest)| E5: Devolución (quedan activos)| S2 | Préstamo inactivo; stock aumenta; sigue con préstamos |
-| S2 (Disp. con prest)| E6: Devolución (último activo)| S1 | Préstamo inactivo; stock restaurado; botón eliminar habilitado |
-| S2 (Disp. con prest)| E8: Intentar Eliminar | S2 (sin cambio) | **Error:** No se puede eliminar por préstamos activos |
-| S3 (Agotado con prest)| E5: Devolución (quedan activos)| S2 | Préstamo inactivo; stock aumenta a 1; cambia a Disponible |
-| S3 (Agotado con prest)| E6: Devolución (último activo)| S1 | Préstamo inactivo; stock aumenta a 1; cambia a Disponible y libre |
-| S3 (Agotado con prest)| E8: Intentar Eliminar | S3 (sin cambio) | **Error:** No se puede eliminar por préstamos activos |
-| S3 (Agotado con prest)| E9: Intentar Préstamo | S3 (sin cambio) | **Error:** No tiene stock disponible |
-| S4 (Agotado sin prest)| E7: Eliminar Libro | S0 | Libro eliminado físicamente de la base de datos |
-| S4 (Agotado sin prest)| E9: Intentar Préstamo | S4 (sin cambio) | **Error:** No tiene stock disponible |
-
-### Secuencia Happy Path (Modelo 2)
-```
-S0 ──[E1: Registrar libro stock=1]──→ S1 ──[E4: Préstamo que agota stock]──→ S3 ──[E6: Devolución último]──→ S1 ──[E7: Eliminar]──→ S0
-```
-
-### Secuencias de Transiciones Inválidas (Modelo 2)
-1. **Eliminar libro con préstamos activos (en S2 o S3):**
-   ```
-   S2/S3 ──[E8: Intentar Eliminar]──→ S2/S3 (sin cambio, lanza IllegalStateException)
-   ```
-2. **Prestar libro agotado (en S3 o S4):**
-   ```
-   S3/S4 ──[E9: Intentar Préstamo]──→ S3/S4 (sin cambio, lanza IllegalStateException)
-   ```
-
----
-
 ## 4.3 Cobertura de Estados y Transiciones
 
 ### Cobertura de Estados
 * **Modelo 1:** S0, S1, S2, S3 cubiertos al 100%.
-* **Modelo 2:** S0, S1, S2, S3, S4 cubiertos al 100%.
 
 ### Cobertura de Transiciones Válidas e Inválidas
 El diseño de los casos de prueba garantiza que todas las transiciones definidas en las tablas anteriores (tanto las exitosas como las que resultan en error) sean ejecutadas al menos una vez, logrando una cobertura del 100% de los arcos del modelo de transición.
 
 # 5. Casos de Prueba de Transición de Estados
 
-Este documento recopila todos los casos de prueba diseñados para validar las transiciones de estado de los Modelos 1 (Ciclo de Vida del Préstamo) y 2 (Ciclo de Vida del Libro), de conformidad con la norma **ISO/IEC/IEEE 29119-4 §5.2.5**.
+Este documento recopila todos los casos de prueba diseñados para validar las transiciones de estado de los Modelos 1 (Ciclo de Vida del Préstamo) de conformidad con la norma **ISO/IEC/IEEE 29119-4 §5.2.5**.
 
 ---
 
@@ -861,98 +797,6 @@ Este documento recopila todos los casos de prueba diseñados para validar las tr
 
 ---
 
-## 5.2 Casos de Prueba para el Modelo 2 (Ciclo de Vida del Libro)
-
----
-
-### CP-ST-07 — Happy Path: Ciclo Completo del Libro (S0 → S1 → S2 → S3 → S2 → S1 → S0)
-* **ID**: CP-ST-07
-* **Objetivo**: Validar la secuencia de transiciones válidas completa del libro: creación, préstamos parciales y totales, devoluciones parciales y totales, y eliminación final.
-* **Precondiciones**: El libro `L50` no existe en catálogo (S0). Los usuarios `U01` y `U02` están registrados en la base de datos.
-* **Datos de Entrada**: `libro.codigo = "L50"`, `libro.titulo = "Refactoring"`, `libro.autor = "Fowler"`, `libro.categoria = "Software"`, `libro.stock = 2`
-* **Pasos**:
-  1. Registrar el libro `L50` con stock = 2. (Verificar estado S1: Disponible, sin préstamos).
-  2. Registrar préstamo de `L50` al usuario `U01`. (Verificar estado S2: Disponible, con préstamos activos, stock = 1).
-  3. Registrar préstamo de `L50` al usuario `U02`. (Verificar estado S3: Agotado, con préstamos activos, stock = 0).
-  4. Devolver préstamo de `U01`. (Verificar estado S2: Disponible, con préstamos activos, stock = 1).
-  5. Devolver préstamo de `U02`. (Verificar estado S1: Disponible, sin préstamos activos, stock = 2).
-  6. Eliminar el libro `L50` del catálogo. (Verificar estado S0: Inexistente).
-* **Resultado Esperado**:
-  * Todas las transiciones ocurren sin errores. El stock aumenta/disminuye adecuadamente y la eliminación se permite únicamente cuando no existen préstamos activos pendientes en el sistema.
-* **Evidencia Sugerida**: Logs del servidor o registros correspondientes en base de datos de cada cambio y eliminación final.
-
----
-
-### CP-ST-08 — Registro de libro con stock inicial cero (S0 → S4)
-* **ID**: CP-ST-08
-* **Objetivo**: Verificar que un libro puede registrarse directamente con stock inicial = 0, y que es posible eliminarlo inmediatamente al no tener préstamos asociados.
-* **Precondiciones**: El código de libro `L51` no está registrado en el catálogo.
-* **Datos de Entrada**: `libro.codigo = "L51"`, `libro.titulo = "No-Stock Book"`, `libro.autor = "Desconocido"`, `libro.categoria = "Varios"`, `libro.stock = 0`
-* **Pasos**:
-  1. Registrar el libro `L51` con stock = 0.
-  2. Verificar en catálogo que aparece con badge "Agotado" (S4).
-  3. Proceder a eliminar el libro `L51` presionando "Eliminar".
-* **Resultado Esperado**:
-  * El libro se crea en estado S4. Se elimina exitosamente transicionando a S0 debido a que posee 0 préstamos activos asociados.
-* **Evidencia Sugerida**: Captura del registro en catálogo con stock = 0 y confirmación visual de su borrado.
-
----
-
-### CP-ST-09 — Transición inválida: Préstamo sin stock en libro con stock inicial cero (S4 → S4)
-* **ID**: CP-ST-09
-* **Objetivo**: Verificar que intentar prestar un libro registrado con stock inicial de 0 es rechazado con error en el backend.
-* **Precondiciones**: Libro `L51` registrado en base de datos con stock = 0 (S4). El usuario `U01` existe.
-* **Datos de Entrada**: `libroCodigo = "L51"`, `usuarioCodigo = "U01"`
-* **Pasos**:
-  1. Enviar una petición HTTP POST directa a `/prestamos/registrar` con `libroCodigo = "L51"` y `usuarioCodigo = "U01"` (para saltar la validación visual de la UI).
-* **Resultado Esperado**:
-  * El servidor rechaza la solicitud lanzando una excepción `IllegalStateException` con el mensaje: "El libro con código L51 no tiene stock disponible para préstamo". No se crea ningún préstamo.
-* **Evidencia Sugerida**: Log del servidor mostrando el rechazo de la transacción.
-
----
-
-### CP-ST-10 — Transición inválida: Intentar eliminar libro con stock parcial (S2 → S2)
-* **ID**: CP-ST-10
-* **Objetivo**: Verificar que el sistema bloquea la eliminación de un libro que tiene stock disponible pero préstamos activos vigentes en el sistema.
-* **Precondiciones**: El libro `L52` está registrado con stock inicial = 2 y posee 1 préstamo activo (Estado S2).
-* **Datos de Entrada**: `codigo = "L52"`
-* **Pasos**:
-  1. Navegar a `/libros` e intentar eliminar el libro `L52` presionando el botón "Eliminar (RF03)".
-* **Resultado Esperado**:
-  * El controlador captura la excepción lanzada en servicios y muestra la alerta de error: "No se puede eliminar el libro porque tiene préstamos activos". El libro permanece en el catálogo con stock = 1.
-* **Evidencia Sugerida**: Captura de pantalla de la alerta en la UI.
-
----
-
-### CP-ST-11 — Devolución a stock parcial (S3 → S2)
-* **ID**: CP-ST-11
-* **Objetivo**: Verificar que devolver un ejemplar de un libro agotado lo devuelve a stock disponible (stock = 1) pero mantiene bloqueada su eliminación si persisten otros préstamos activos.
-* **Precondiciones**: Libro `L53` registrado con stock = 2. Ambos ejemplares están prestados (Estado S3).
-* **Datos de Entrada**: ID del primer préstamo activo del libro `L53`.
-* **Pasos**:
-  1. Registrar la devolución del primer préstamo de `L53`.
-  2. Verificar que el catálogo muestra stock = 1 y badge "Disponible" (Estado S2).
-  3. Intentar eliminar `L53` enviando una solicitud POST de eliminación a `/libros/eliminar/L53`.
-* **Resultado Esperado**:
-  * La devolución se procesa exitosamente e incrementa el stock a 1. El libro pasa a S2 y el intento de eliminación es bloqueado con error de préstamos activos pendientes.
-* **Evidencia Sugerida**: Captura del incremento de stock en catálogo y del mensaje de error de eliminación posterior.
-
----
-
-### CP-ST-12 — Transición inválida: Registro fallido por stock negativo (S0 → S0)
-* **ID**: CP-ST-12
-* **Objetivo**: Verificar que el sistema rechaza la creación de un libro si se ingresa un stock menor a cero, permaneciendo el libro en estado no registrado.
-* **Medio de Ejecución**: Petición HTTP POST directa (Bypass de UI).
-* **Precondiciones**: El código `L54` no existe registrado en la base de datos de la biblioteca.
-* **Datos de Entrada**: `libro.codigo = "L54"`, `libro.titulo = "Neg Stock"`, `libro.autor = "Martin"`, `libro.categoria = "Software"`, `libro.stock = -3`
-* **Pasos**:
-  1. Enviar una petición HTTP POST directa a `/libros/registrar` con stock = -3.
-* **Resultado Esperado**:
-  * El backend valida el stock, lanza una excepción `IllegalArgumentException` con el mensaje: "El stock no puede ser negativo". El libro `L54` no es creado en base de datos.
-* **Evidencia Sugerida**: Logs del servidor o verificación de base de datos de la ausencia de la clave `L54`.
-
----
-
 ## 5.3 Matrices de Trazabilidad: Transición → Caso de Prueba
 
 ### Modelo 1: Ciclo de Vida del Préstamo
@@ -965,23 +809,6 @@ Este documento recopila todos los casos de prueba diseñados para validar las tr
 | **S3 → S3** (Devolución duplicada) | Inválida | CP-ST-04 |
 | **S1/S2 → S1/S2** (Eliminar con activos) | Inválida | CP-ST-05 |
 | **S0/S3 → Eliminado** (Eliminar sin activos)| Válida | CP-ST-06 |
-
-### Modelo 2: Ciclo de Vida del Libro
-| Transición Evaluada | Tipo | Caso de Prueba |
-|---|:---:|---|
-| **S0 → S1** (Registrar stock > 0) | Válida | CP-ST-07 |
-| **S1 → S2** (Préstamo parcial) | Válida | CP-ST-07 |
-| **S2 → S3** (Préstamo total/agotado) | Válida | CP-ST-07 |
-| **S3 → S2** (Devolución parcial) | Válida | CP-ST-07, CP-ST-11 |
-| **S2 → S1** (Devolución total) | Válida | CP-ST-07 |
-| **S1 → S0** (Eliminación exitosa) | Válida | CP-ST-07 |
-| **S0 → S4** (Registrar stock = 0) | Válida | CP-ST-08 |
-| **S4 → S0** (Eliminar stock 0 sin préstamos)| Válida | CP-ST-08 |
-| **S4 → S4** (Préstamo fallido stock 0) | Inválida | CP-ST-09 |
-| **S2 → S2** (Eliminar fallido stock > 0) | Inválida | CP-ST-10 |
-| **S3 → S3** (Eliminar fallido stock = 0) | Inválida | CP-ST-05, CP-ST-11 |
-| **S0 → S0** (Registro fallido stock < 0) | Inválida | CP-ST-12 |
-
 
 # 6. Códigos Fuente de PlantUML
 
