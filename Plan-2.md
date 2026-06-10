@@ -121,438 +121,678 @@ Esta estructura de estados modela de manera genuina cómo las operaciones de inv
 
 # 2. Tablas de Decisión del Sistema
 
-Este documento presenta las tres tablas de decisión desarrolladas para las funcionalidades críticas del Sistema de Biblioteca Inteligente, basadas en la lógica observable de caja negra y validadas con el backend en [BibliotecaService.java](file:///c:/Users/danie/OneDrive/Documentos/Lab_PruebasDeSoftware/TestBlackBoxOtrogrupo/PS_Lab05/src/main/java/biblioteca/service/BibliotecaService.java).
+Este documento presenta las tablas de decisión desarrolladas para las funcionalidades críticas del Sistema de Biblioteca Inteligente, basadas en la lógica de caja negra y validadas con el backend en [BibliotecaService.java](file:///c:/Users/danie/OneDrive/Documentos/Lab_PruebasDeSoftware/TestBlackBoxOtrogrupo/PS_Lab05/src/main/java/biblioteca/service/BibliotecaService.java).
 
 ---
 
 ## 2.1 Tabla de Decisión 1 — Registrar Préstamo (RF06)
 
-### Identificación de Condiciones y Acciones
+### a. List of Input Conditions and Output Actions
 
-#### Condiciones de Entrada
-| ID | Condición | Valores |
-|----|-----------|---------|
-| C1 | ¿Código del libro proporcionado (no nulo/vacío)? | V / F |
-| C2 | ¿El libro existe en el catálogo? | V / F |
-| C3 | ¿Código del usuario proporcionado (no nulo/vacío)? | V / F |
-| C4 | ¿El usuario existe en el sistema? | V / F |
-| C5 | ¿El libro tiene stock disponible (stock > 0)? | V / F |
+* **Condiciones de Entrada (Inputs)**:
+  * `libroCodigo`: Código del libro (String).
+  * `usuarioCodigo`: Código del usuario (String).
+  * `libro`: Entidad libro en base de datos.
+  * `usuario`: Entidad usuario en base de datos.
+  * `libro.stock`: Cantidad de ejemplares disponibles en inventario (int).
 
-#### Acciones/Resultados Posibles
-| ID | Acción/Resultado |
-|----|-----------------|
-| A1 | Préstamo registrado exitosamente; stock decrementado en 1 |
-| A2 | Error: "El código del libro es requerido" |
-| A3 | Error: "El libro con código X no existe" |
-| A4 | Error: "El código del usuario es requerido" |
-| A5 | Error: "El usuario con código X no existe" |
-| A6 | Error: "El libro con código X no tiene stock disponible para préstamo" |
+* **Acciones / Resultados Posibles (Outputs)**:
+  * **A1**: Préstamo registrado exitosamente (stock decrementado en 1).
+  * **A2**: Error: "El código del libro es requerido" (IllegalArgumentException).
+  * **A3**: Error: "El libro con código X no existe" (IllegalArgumentException).
+  * **A4**: Error: "El código del usuario es requerido" (IllegalArgumentException).
+  * **A5**: Error: "El usuario con código X no existe" (IllegalArgumentException).
+  * **A6**: Error: "El libro con código X no tiene stock disponible para préstamo" (IllegalStateException).
 
-### Tabla de Decisión Racionalizada (Por Cortocircuito)
+---
 
-El orden de evaluación secuencial implementado en el backend es:
-1. `libroCodigo` no null/vacío (C1)
-2. `usuarioCodigo` no null/vacío (C3)
-3. Buscar libro en BD (C2)
-4. Buscar usuario en BD (C4)
-5. Verificar disponibilidad de stock (C5)
+### b. Determine the Input Conditions
 
-Aplicando la racionalización de combinaciones inalcanzables debido a excepciones de cortocircuito:
+Se definen las siguientes condiciones booleanas independientes evaluadas en la funcionalidad:
+* **C1**: ¿Código del libro fue proporcionado (no nulo/vacío)? ($V/F$)
+* **C2**: ¿El libro existe en el catálogo (BD)? ($V/F$)
+* **C3**: ¿Código del usuario fue proporcionado (no nulo/vacío)? ($V/F$)
+* **C4**: ¿El usuario existe en el sistema (BD)? ($V/F$)
+* **C5**: ¿El libro tiene stock disponible (stock > 0)? ($V/F$)
 
-| | **R1** | **R2** | **R3** | **R4** | **R5** | **R6** |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|
+---
+
+### c. Rationalize the Input Combinations
+
+El backend evalúa las condiciones de forma secuencial (cortocircuito) en el siguiente orden estricto:
+1. Validar `libroCodigo` no vacío/nulo (**C1**). Si es $F$, interrumpe inmediatamente lanzando error de código requerido.
+2. Validar `usuarioCodigo` no vacío/nulo (**C3**). Si es $F$, interrumpe inmediatamente lanzando error de código requerido.
+3. Buscar libro en BD (**C2**). Si no existe ($F$), lanza excepción de inexistencia.
+4. Buscar usuario en BD (**C4**). Si no existe ($F$), lanza excepción de inexistencia.
+5. Comprobar disponibilidad de stock (**C5**). Si no hay stock ($F$), lanza excepción de stock agotado.
+
+Debido a esta ejecución secuencial con excepciones inmediatas, de las $2^5 = 32$ combinaciones teóricas, se racionalizan a **6 reglas efectivas** (reducción del 81.25%). Las combinaciones posteriores al lanzamiento de una excepción son tratadas como "don't-care" (—) ya que son inalcanzables.
+
+---
+
+### d. Complete the Decision Table
+
+| Variable / Condición | Regla 1 (R1) | Regla 2 (R2) | Regla 3 (R3) | Regla 4 (R4) | Regla 5 (R5) | Regla 6 (R6) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **C1:** Código libro proporcionado | F | V | V | V | V | V |
-| **C2:** Libro existe | — | V | V | V | V | F |
-| **C3:** Código usuario proporcionado | — | V | V | V | F | — |
-| **C4:** Usuario existe | — | V | V | F | — | — |
-| **C5:** Libro tiene stock disponible | — | V | F | — | — | — |
-| | | | | | | |
-| **Resultado Esperado** | A2 | A1 | A6 | A5 | A4 | A3 |
+| **C3:** Código usuario proporcionado | — | F | V | V | V | V |
+| **C2:** Libro existe en BD | — | — | F | V | V | V |
+| **C4:** Usuario existe en BD | — | — | — | F | V | V |
+| **C5:** Libro tiene stock disponible | — | — | — | — | F | V |
+| **Acción Resultante (Output)** | **A2** | **A4** | **A3** | **A5** | **A6** | **A1** |
+
+---
+
+### e. Design the Derived Test Cases
+
+Se derivan los siguientes 6 casos de prueba (detallados en [03_Casos_Prueba_Tabla_Decision.md](file:///c:/Users/danie/OneDrive/Documentos/Lab_PruebasDeSoftware/TestBlackBoxOtrogrupo/PS_Lab05/plan/03_Casos_Prueba_Tabla_Decision.md#31-casos-de-prueba-para-registrar-préstamo-rf06)):
+* **CP-DT-01** (Derivado de **R6**): Registro exitoso de préstamo con datos válidos y stock disponible.
+* **CP-DT-02** (Derivado de **R1**): Rechazo por código de libro vacío. (Bypass de UI requerido).
+* **CP-DT-03** (Derivado de **R3**): Rechazo por libro inexistente. (Bypass de UI requerido).
+* **CP-DT-04** (Derivado de **R2**): Rechazo por código de usuario vacío. (Bypass de UI requerido).
+* **CP-DT-05** (Derivado de **R4**): Rechazo por usuario inexistente. (Bypass de UI requerido).
+* **CP-DT-06** (Derivado de **R5**): Rechazo por libro sin stock disponible (stock = 0).
 
 ---
 
 ## 2.2 Tabla de Decisión 2 — Registrar Usuario (RF04)
 
-### Identificación de Condiciones y Acciones
+### a. List of Input Conditions and Output Actions
 
-#### Condiciones de Entrada
-| ID | Condición | Valores |
-|----|-----------|---------|
-| C1 | ¿Objeto usuario es no nulo? | V / F |
-| C2 | ¿Código del usuario proporcionado (no nulo/vacío)? | V / F |
-| C3 | ¿Nombre del usuario proporcionado (no nulo/vacío)? | V / F |
-| C4 | ¿Email del usuario proporcionado (no nulo/vacío)? | V / F |
-| C5 | ¿El código de usuario ya existe registrado (duplicado)? | V / F |
+* **Condiciones de Entrada (Inputs)**:
+  * `usuario`: Objeto que encapsula los datos del lector.
+  * `usuario.codigo`: Código identificador único (String).
+  * `usuario.nombre`: Nombre completo del usuario (String).
+  * `usuario.email`: Correo electrónico (String).
 
-#### Acciones/Resultados Posibles
-| ID | Acción/Resultado |
-|----|-----------------|
-| A1 | Usuario registrado exitosamente y guardado en la base de datos |
-| A2 | Error: "El usuario no puede ser nulo" |
-| A3 | Error: "El código del usuario es requerido" |
-| A4 | Error: "El nombre del usuario es requerido" |
-| A5 | Error: "El email del usuario es requerido" |
-| A6 | Error: "Ya existe un usuario con el código: X" |
+* **Acciones / Resultados Posibles (Outputs)**:
+  * **A1**: Usuario registrado exitosamente y guardado en la base de datos.
+  * **A2**: Error: "El usuario no puede ser nulo" (IllegalArgumentException).
+  * **A3**: Error: "El código del usuario es requerido" (IllegalArgumentException).
+  * **A4**: Error: "El nombre del usuario es requerido" (IllegalArgumentException).
+  * **A5**: Error: "El email del usuario es requerido" (IllegalArgumentException).
+  * **A6**: Error: "Ya existe un usuario con el código: X" (IllegalArgumentException).
 
-### Tabla de Decisión Racionalizada (Por Cortocircuito)
+---
 
-El orden de evaluación secuencial implementado en el backend es:
-1. Objeto `usuario` no nulo (C1)
-2. `usuario.codigo` no null/vacío (C2)
-3. `usuario.nombre` no null/vacío (C3)
-4. `usuario.email` no null/vacío (C4)
-5. Comprobar existencia en repositorio por ID (C5)
+### b. Determine the Input Conditions
 
-Aplicando la racionalización de combinaciones inalcanzables debido a excepciones de cortocircuito:
+* **C1**: ¿El objeto usuario es no nulo? ($V/F$)
+* **C2**: ¿Código de usuario proporcionado (no nulo/vacío)? ($V/F$)
+* **C3**: ¿Nombre de usuario proporcionado (no nulo/vacío)? ($V/F$)
+* **C4**: ¿Email de usuario proporcionado (no nulo/vacío)? ($V/F$)
+* **C5**: ¿El código de usuario ya existe registrado (duplicado)? ($V/F$)
 
-| | **R1** | **R2** | **R3** | **R4** | **R5** | **R6** |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|
+---
+
+### c. Rationalize the Input Combinations
+
+El backend ejecuta la secuencia de validación por cortocircuito de la siguiente manera:
+1. Objeto `usuario` no nulo (**C1**).
+2. Código del usuario no vacío (**C2**).
+3. Nombre del usuario no vacío (**C3**).
+4. Email del usuario no vacío (**C4**).
+5. Comprobar existencia en repositorio por ID (**C5**).
+
+De las $2^5 = 32$ combinaciones teóricas, se racionalizan a **6 reglas efectivas** (reducción del 81.25%), donde cualquier falla en el orden secuencial detiene el procesamiento y marca el resto como irrelevante (—).
+
+---
+
+### d. Complete the Decision Table
+
+| Variable / Condición | Regla 1 (R1) | Regla 2 (R2) | Regla 3 (R3) | Regla 4 (R4) | Regla 5 (R5) | Regla 6 (R6) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **C1:** Usuario no nulo | F | V | V | V | V | V |
-| **C2:** Código de usuario prop. | — | F | V | V | V | V |
-| **C3:** Nombre de usuario prop. | — | — | F | V | V | V |
-| **C4:** Email de usuario prop. | — | — | — | F | V | V |
-| **C5:** Código ya existe (duplicado) | — | — | — | — | V | F |
-| | | | | | | |
-| **Resultado Esperado** | A2 | A3 | A4 | A5 | A6 | A1 |
+| **C2:** Código proporcionado | — | F | V | V | V | V |
+| **C3:** Nombre proporcionado | — | — | F | V | V | V |
+| **C4:** Email proporcionado | — | — | — | F | V | V |
+| **C5:** Código ya registrado | — | — | — | — | V | F |
+| **Acción Resultante (Output)** | **A2** | **A3** | **A4** | **A5** | **A6** | **A1** |
+
+---
+
+### e. Design the Derived Test Cases
+
+Se derivan los siguientes 6 casos de prueba (detallados en [03_Casos_Prueba_Tabla_Decision.md](file:///c:/Users/danie/OneDrive/Documentos/Lab_PruebasDeSoftware/TestBlackBoxOtrogrupo/PS_Lab05/plan/03_Casos_Prueba_Tabla_Decision.md#32-casos-de-prueba-para-registrar-usuario-rf04)):
+* **CP-DT-07** (Derivado de **R1**): Error por objeto usuario nulo (capa servicio).
+* **CP-DT-08** (Derivado de **R2**): Error por código de usuario vacío.
+* **CP-DT-09** (Derivado de **R3**): Error por nombre de usuario vacío.
+* **CP-DT-10** (Derivado de **R4**): Error por email de usuario vacío.
+* **CP-DT-11** (Derivado de **R5**): Error por código de usuario duplicado.
+* **CP-DT-12** (Derivado de **R6**): Registro exitoso de usuario con datos correctos.
 
 ---
 
 ## 2.3 Tabla de Decisión 3 — Registrar Libro (RF01)
 
-### Identificación de Condiciones y Acciones
+### a. List of Input Conditions and Output Actions
 
-#### Condiciones de Entrada
-| ID | Condición | Valores |
-|----|-----------|---------|
-| C1 | ¿Objeto libro es no nulo? | V / F |
-| C2 | ¿Código del libro proporcionado (no nulo/vacío)? | V / F |
-| C3 | ¿Título del libro proporcionado (no nulo/vacío)? | V / F |
-| C4 | ¿El stock asignado es no negativo (stock >= 0)? | V / F |
-| C5 | ¿El código de libro ya existe registrado (duplicado)? | V / F |
+* **Condiciones de Entrada (Inputs)**:
+  * `libro`: Objeto libro que encapsula los datos del catálogo.
+  * `libro.codigo`: Código único del libro (String).
+  * `libro.titulo`: Título del libro (String).
+  * `libro.autor`: Autor del libro (String).
+  * `libro.categoria`: Categoría del libro (String).
+  * `libro.stock`: Cantidad inicial de ejemplares (int).
 
-#### Acciones/Resultados Posibles
-| ID | Acción/Resultado |
-|----|-----------------|
-| A1 | Libro registrado exitosamente en el catálogo |
-| A2 | Error: "El libro no puede ser nulo" |
-| A3 | Error: "El código del libro es requerido" |
-| A4 | Error: "El título del libro es requerido" |
-| A5 | Error: "El stock no puede ser negativo" |
-| A6 | Error: "Ya existe un libro con el código: X" |
+* **Acciones / Resultados Posibles (Outputs)**:
+  * **A1**: Libro registrado exitosamente en el catálogo.
+  * **A2**: Error: "El libro no puede ser nulo" (IllegalArgumentException).
+  * **A3**: Error: "El código del libro es requerido" (IllegalArgumentException).
+  * **A4**: Error: "El título del libro es requerido" (IllegalArgumentException).
+  * **A5**: Error: "El stock no puede ser negativo" (IllegalArgumentException).
+  * **A6**: Error: "Ya existe un libro con el código: X" (IllegalArgumentException).
+  * **A7**: Bloqueo por validación HTML5 en la UI (campo Autor requerido) / Registro exitoso en backend si se hace bypass.
+  * **A8**: Bloqueo por validación HTML5 en la UI (campo Categoría requerido) / Registro exitoso en backend si se hace bypass.
+  * **A9**: Bloqueo por validación HTML5 en la UI (campo Stock requerido) / Error de binding en Spring MVC si se hace bypass.
 
-### Tabla de Decisión Racionalizada (Por Cortocircuito)
+---
 
-El orden de evaluación secuencial implementado en el backend es:
-1. Objeto `libro` no nulo (C1)
-2. `libro.codigo` no null/vacío (C2)
-3. `libro.titulo` no null/vacío (C3)
-4. `libro.stock` no negativo (C4)
-5. Comprobar existencia en repositorio por ID (C5)
+### b. Determine the Input Conditions
 
-Aplicando la racionalización de combinaciones inalcanzables debido a excepciones de cortocircuito:
+* **C1**: ¿El objeto libro es no nulo? ($V/F$)
+* **C2**: ¿Código de libro proporcionado (no nulo/vacío)? ($V/F$)
+* **C3**: ¿Título de libro proporcionado (no nulo/vacío)? ($V/F$)
+* **C4**: ¿El stock asignado es no negativo (stock >= 0)? ($V/F$)
+* **C5**: ¿El código de libro ya existe registrado (duplicado)? ($V/F$)
+* **C6**: ¿Autor del libro proporcionado (no nulo/vacío en la UI)? ($V/F$)
+* **C7**: ¿Categoría del libro proporcionada (no nulo/vacío en la UI)? ($V/F$)
+* **C8**: ¿Stock del libro proporcionado (no nulo/vacío en la UI)? ($V/F$)
 
-| | **R1** | **R2** | **R3** | **R4** | **R5** | **R6** |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|
-| **C1:** Libro no nulo | F | V | V | V | V | V |
-| **C2:** Código de libro prop. | — | F | V | V | V | V |
-| **C3:** Título de libro prop. | — | — | F | V | V | V |
-| **C4:** Stock no es negativo (>=0) | — | — | — | F | V | V |
-| **C5:** Código ya existe (duplicado) | — | — | — | — | V | F |
-| | | | | | | |
-| **Resultado Esperado** | A2 | A3 | A4 | A5 | A6 | A1 |
+---
+
+### c. Rationalize the Input Combinations
+
+El backend implementa validaciones secuenciales sobre el código, título, stock negativo y duplicidad. Sin embargo, en el catálogo web existen campos adicionales que son requeridos por el formulario HTML5 (`autor`, `categoria`, `stock` no nulo). 
+1. Si `libro` es nulo (**C1**), se interrumpe inmediatamente (**A2**).
+2. Si `codigo` es vacío (**C2**), se interrumpe (**A3**).
+3. Si `titulo` es vacío (**C3**), se interrumpe (**A4**).
+4. Si `stock` es negativo (**C4**), se interrumpe (**A5**).
+5. Si `codigo` está duplicado (**C5**), se interrumpe (**A6**).
+6. Si las validaciones del backend pasan, se evalúan las restricciones del frontend:
+   - Si `autor` es vacío (**C6**), la UI bloquea el envío (**A7**). Si se hace bypass directo al backend, se registra (pues el servicio no lo valida).
+   - Si `categoria` es vacía (**C7**), la UI bloquea el envío (**A8**). Si se hace bypass directo al backend, se registra.
+   - Si `stock` no se ingresa / vacío (**C8**), la UI bloquea el envío (**A9**). Si se hace bypass por POST, el databinder de Spring MVC falla al convertir vacío a `int` (**A9**).
+
+De esta manera, el modelo cubre tanto el flujo estricto del servicio backend como el comportamiento híbrido (UI/Backend) de los campos adicionales, resultando en **9 reglas lógicas efectivas**.
+
+---
+
+### d. Complete the Decision Table
+
+| Variable / Condición | R1 | R2 | R3 | R4 | R5 | R6 | R7 | R8 | R9 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **C1:** Libro no nulo | F | V | V | V | V | V | V | V | V |
+| **C2:** Código prop. | — | F | V | V | V | V | V | V | V |
+| **C3:** Título prop. | — | — | F | V | V | V | V | V | V |
+| **C4:** Stock >= 0 | — | — | — | F | V | V | V | V | V |
+| **C5:** Código duplicado | — | — | — | — | V | F | F | F | F |
+| **C6:** Autor prop. | — | — | — | — | — | V | F | V | V |
+| **C7:** Categoría prop. | — | — | — | — | — | V | — | F | V |
+| **C8:** Stock prop. | — | — | — | — | — | V | — | — | F |
+| **Acción (Output)** | **A2** | **A3** | **A4** | **A5** | **A6** | **A1** | **A7** | **A8** | **A9** |
+
+---
+
+### e. Design the Derived Test Cases
+
+Se derivan los siguientes 9 casos de prueba (detallados en [03_Casos_Prueba_Tabla_Decision.md](file:///c:/Users/danie/OneDrive/Documentos/Lab_PruebasDeSoftware/TestBlackBoxOtrogrupo/PS_Lab05/plan/03_Casos_Prueba_Tabla_Decision.md#33-casos-de-prueba-para-registrar-libro-rf01)):
+* **CP-DT-13** (Derivado de **R1**): Error por objeto libro nulo. (Capa servicio).
+* **CP-DT-14** (Derivado de **R2**): Error por código de libro vacío.
+* **CP-DT-15** (Derivado de **R3**): Error por título de libro vacío. (Bypass de UI requerido).
+* **CP-DT-16** (Derivado de **R4**): Error por stock de libro negativo. (Bypass de UI requerido).
+* **CP-DT-17** (Derivado de **R5**): Error por código de libro duplicado.
+* **CP-DT-18** (Derivado de **R6**): Registro exitoso de libro con datos válidos.
+* **CP-DT-19** (Derivado de **R7**): Error en UI por autor vacío. Registro exitoso en backend si se hace bypass (brecha de validación).
+* **CP-DT-20** (Derivado de **R8**): Error en UI por categoría vacía. Registro exitoso en backend si se hace bypass (brecha de validación).
+* **CP-DT-21** (Derivado de **R9**): Error en UI por stock vacío. Excepción de Binding en el controlador si se hace bypass.
 
 ---
 
 ## 2.4 Resumen de Reducción Lógica
 
-La aplicación de la racionalización por cortocircuito bajo la especificación de la norma ISO/IEC/IEEE 29119-4 permite una alta eficiencia en el diseño de las pruebas de caja negra:
+La racionalización por cortocircuito permite optimizar el número total de casos de prueba a nivel de negocio y sistema:
 
-| Funcionalidad | Condiciones | Reglas Teóricas (2ⁿ) | Reglas Racionalizadas | Reducción de Casos (%) |
-|---------------|:---:|:---:|:---:|:---:|
+| Funcionalidad | Condiciones | Reglas Teóricas ($2^n$) | Reglas Racionalizadas | Reducción de Casos (%) |
+|---|:---:|:---:|:---:|:---:|
 | **Registrar Préstamo (RF06)** | 5 | 32 | 6 | 81.25% |
 | **Registrar Usuario (RF04)** | 5 | 32 | 6 | 81.25% |
-| **Registrar Libro (RF01)** | 5 | 32 | 6 | 81.25% |
-| **Totales** | **15** | **96** | **18** | **81.25%** |
+| **Registrar Libro (RF01)** | 8 | 256 | 9 | 96.48% |
+| **Totales** | **18** | **320** | **21** | **93.44%** |
 
 # 3. Casos de Prueba Derivados de las Tablas de Decisión
 
-## 3.1 Casos de Prueba para Registrar Préstamo (RF06)
-No se puede realizar por la interfaz o esta no la permite CP-DT-03 — Error por libro inexistente (Regla R6) y CP-DT-05 — Error por usuario inexistente (Regla R4)
----
-
-### CP-DT-01 — Préstamo exitoso con datos válidos (Regla R2)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-DT-01 |
-| **Objetivo** | Verificar que el sistema registra un préstamo exitosamente cuando el libro existe, tiene stock disponible, y el usuario existe. |
-| **Precondiciones** | 1. El libro con código `L01` está registrado con stock = 3. <br> 2. El usuario con código `U01` está registrado. |
-| **Datos de entrada** | `libroCodigo = "L01"`, `usuarioCodigo = "U01"` |
-| **Pasos** | 1. Navegar a la sección "Préstamos" (`/prestamos`). <br> 2. Seleccionar el libro `L01` y el usuario `U01` del desplegable. <br> 3. Hacer clic en "Confirmar Préstamo". |
-| **Resultado esperado** | 1. Mensaje de éxito: "Préstamo registrado exitosamente". <br> 2. El registro aparece en la tabla de activos. <br> 3. El stock de `L01` disminuye a 2. |
-| **Evidencia sugerida** | Captura de pantalla de la tabla de préstamos activos con el registro e inventario actualizado. |
+Este documento presenta el diseño detallado de los casos de prueba derivados de las tablas de decisión racionalizadas para las funcionalidades del Sistema de Biblioteca Inteligente, de acuerdo con la norma **ISO/IEC/IEEE 29119-4 §5.2.4**.
 
 ---
 
-### CP-DT-02 — Error por código de libro vacío/nulo (Regla R1)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-DT-02 |
-| **Objetivo** | Verificar que el sistema rechaza un préstamo cuando el código del libro es nulo o vacío. |
-| **Precondiciones** | El sistema está activo y el usuario `U01` existe. |
-| **Datos de entrada** | `libroCodigo = ""`, `usuarioCodigo = "U01"` |
-| **Pasos** | 1. Ejecutar petición HTTP POST a `/prestamos/registrar` con `libroCodigo` vacío y `usuarioCodigo = "U01"` (se desvía la validación HTML). |
-| **Resultado esperado** | 1. Lanzamiento de excepción con mensaje: "El código del libro es requerido". <br> 2. No se crea ningún préstamo. |
-| **Evidencia sugerida** | Log del servidor o respuesta HTTP indicando `IllegalArgumentException`. |
+## 3.1 Registrar Préstamo (RF06)
+
+### a. List of Input Conditions and Output Actions
+* **Condiciones**: `libroCodigo` (String), `usuarioCodigo` (String), `libro` (entidad en BD), `usuario` (entidad en BD), `libro.stock` (int).
+* **Acciones**: Registro exitoso (A1), Error por código de libro vacío (A2), Error por libro inexistente (A3), Error por código de usuario vacío (A4), Error por usuario inexistente (A5), Error por libro sin stock (A6).
+
+### b. Determine the Input Conditions
+* **C1**: `libroCodigo` no nulo/vacío ($V/F$)
+* **C3**: `usuarioCodigo` no nulo/vacío ($V/F$)
+* **C2**: Libro existe en BD ($V/F$)
+* **C4**: Usuario existe en BD ($V/F$)
+* **C5**: `libro.stock > 0` ($V/F$)
+
+### c. Rationalize the Input Combinations
+La evaluación secuencial en `BibliotecaService.registrarPrestamo` (cortocircuito lógico) interrumpe la ejecución al detectar la primera condición no cumplida, reduciendo las combinaciones teóricas a 6 reglas válidas.
+
+### d. Complete the Decision Table
+*(Ver tabla detallada en [02_Tabla_de_Decision.md](file:///c:/Users/danie/OneDrive/Documentos/Lab_PruebasDeSoftware/TestBlackBoxOtrogrupo/PS_Lab05/plan/02_Tabla_de_Decision.md#complete-the-decision-table) para R1 - R6).*
+
+### e. Design the Derived Test Cases
+
+#### CP-DT-01 — Préstamo exitoso con datos válidos (Regla R6)
+* **ID**: CP-DT-01
+* **Objetivo**: Verificar que el sistema registra un préstamo exitosamente cuando el libro existe, tiene stock disponible, y el usuario existe.
+* **Medio de Ejecución**: Interfaz de Usuario (UI).
+* **Precondiciones**:
+  * El libro con código `L01` está registrado con stock = 3.
+  * El usuario con código `U01` está registrado en el sistema.
+* **Datos de Entrada**: `libroCodigo = "L01"`, `usuarioCodigo = "U01"`
+* **Pasos**:
+  1. Navegar a la sección "Préstamos" (`/prestamos`).
+  2. Seleccionar el libro `L01` y el usuario `U01` de sus respectivos menús desplegables.
+  3. Hacer clic en "Confirmar Préstamo".
+* **Resultado Esperado**:
+  * Registro de préstamo exitoso. Se muestra el mensaje "Préstamo registrado exitosamente". El préstamo aparece listado en la tabla de activos y el stock del libro `L01` disminuye a 2.
+* **Evidencia Sugerida**: Captura de pantalla de la tabla de préstamos activos con el registro e inventario actualizado.
 
 ---
 
-### CP-DT-03 — Error por libro inexistente (Regla R6)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-DT-03 |
-| **Objetivo** | Verificar que el sistema rechaza un préstamo si el libro no existe en catálogo. |
-| **Precondiciones** | No existe el libro con código `L999` en el sistema. El usuario `U01` existe. |
-| **Datos de entrada** | `libroCodigo = "L999"`, `usuarioCodigo = "U01"` |
-| **Pasos** | 1. Ejecutar petición HTTP POST a `/prestamos/registrar` con `libroCodigo = "L999"` y `usuarioCodigo = "U01"`. |
-| **Resultado esperado** | 1. Mensaje de error: "El libro con código L999 no existe". <br> 2. No se crea ningún préstamo. |
-| **Evidencia sugerida** | Captura del mensaje de error en la UI o log del servidor. |
+#### CP-DT-02 — Error por código de libro vacío/nulo (Regla R1)
+* **ID**: CP-DT-02
+* **Objetivo**: Verificar que el sistema rechaza la solicitud de préstamo si no se proporciona el código del libro.
+* **Medio de Ejecución**: Petición HTTP POST directa / Bypass de validación HTML (Backend).
+* **Precondiciones**: El sistema está activo y el usuario `U01` existe en BD.
+* **Datos de Entrada**: `libroCodigo = ""`, `usuarioCodigo = "U01"`
+* **Pasos**:
+  1. Enviar una petición HTTP POST directa a `/prestamos/registrar` con el parámetro `libroCodigo` vacío y `usuarioCodigo = "U01"`. (Bypass de validación visual de la UI).
+* **Resultado Esperado**:
+  * La validación del backend captura el parámetro faltante, lanza una excepción `IllegalArgumentException` con el mensaje: "El código del libro es requerido". No se realiza ningún préstamo.
+* **Evidencia Sugerida**: Captura de pantalla del log de error del servidor o cuerpo de respuesta HTTP indicando la excepción.
 
 ---
 
-### CP-DT-04 — Error por código de usuario vacío/nulo (Regla R5)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-DT-04 |
-| **Objetivo** | Verificar que el sistema rechaza un préstamo cuando el código del usuario es nulo o vacío. |
-| **Precondiciones** | El libro `L01` está registrado con stock = 3. |
-| **Datos de entrada** | `libroCodigo = "L01"`, `usuarioCodigo = ""` |
-| **Pasos** | 1. Ejecutar petición HTTP POST a `/prestamos/registrar` con `libroCodigo = "L01"` y `usuarioCodigo` vacío. |
-| **Resultado esperado** | 1. Mensaje de error: "El código del usuario es requerido". <br> 2. El stock de `L01` no varía. |
-| **Evidencia sugerida** | Captura del error HTTP o respuesta JSON con el mensaje. |
+#### CP-DT-03 — Error por libro inexistente (Regla R3)
+* **ID**: CP-DT-03
+* **Objetivo**: Verificar que el sistema rechaza la solicitud de préstamo si el código del libro no existe en el catálogo.
+* **Medio de Ejecución**: Petición HTTP POST directa / Backend validation testing (Bypass de UI).
+* **Precondiciones**:
+  * El libro con código `L999` no está registrado en el catálogo.
+  * El usuario con código `U01` existe en el sistema.
+* **Datos de Entrada**: `libroCodigo = "L999"`, `usuarioCodigo = "U01"`
+* **Pasos**:
+  1. Enviar una petición HTTP POST directa a `/prestamos/registrar` con el parámetro `libroCodigo = "L999"` y `usuarioCodigo = "U01"`.
+* **Resultado Esperado**:
+  * La validación se ejecuta a nivel de backend en el servidor. El método de negocio detecta que el libro no existe en el repositorio y lanza una excepción `IllegalArgumentException` con el mensaje: "El libro con código L999 no existe". Ningún préstamo es persistido.
+* **Evidencia Sugerida**: Captura del log del servidor mostrando la excepción `IllegalArgumentException` o captura de la respuesta HTTP del servidor.
 
 ---
 
-### CP-DT-05 — Error por usuario inexistente (Regla R4)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-DT-05 |
-| **Objetivo** | Verificar que el sistema rechaza un préstamo si el usuario no existe en la BD. |
-| **Precondiciones** | El libro `L01` existe con stock = 3. El usuario con código `U999` no está registrado. |
-| **Datos de entrada** | `libroCodigo = "L01"`, `usuarioCodigo = "U999"` |
-| **Pasos** | 1. Enviar petición HTTP POST a `/prestamos/registrar` con `libroCodigo = "L01"` y `usuarioCodigo = "U999"`. |
-| **Resultado esperado** | 1. Mensaje de error: "El usuario con código U999 no existe". <br> 2. No se realiza el préstamo. |
-| **Evidencia sugerida** | Captura del mensaje de error en la redirección. |
+#### CP-DT-04 — Error por código de usuario vacío/nulo (Regla R2)
+* **ID**: CP-DT-04
+* **Objetivo**: Verificar que el sistema rechaza la solicitud de préstamo si no se proporciona el código del usuario.
+* **Medio de Ejecución**: Petición HTTP POST directa / Bypass de validación HTML (Backend).
+* **Precondiciones**: El libro `L01` está registrado con stock = 3.
+* **Datos de Entrada**: `libroCodigo = "L01"`, `usuarioCodigo = ""`
+* **Pasos**:
+  1. Enviar una petición HTTP POST directa a `/prestamos/registrar` con el parámetro `libroCodigo = "L01"` y `usuarioCodigo` vacío.
+* **Resultado Esperado**:
+  * El backend detecta la condición, lanza una excepción `IllegalArgumentException` con el mensaje: "El código del usuario es requerido". El stock del libro no sufre cambios.
+* **Evidencia Sugerida**: Captura del log de error en el servidor o respuesta HTTP del bypass.
 
 ---
 
-### CP-DT-06 — Error por libro sin stock disponible (Regla R3)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-DT-06 |
-| **Objetivo** | Verificar que el sistema rechaza un préstamo si el libro seleccionado tiene stock = 0. |
-| **Precondiciones** | El libro `L02` existe en catálogo con stock = 0. El usuario `U01` existe. |
-| **Datos de entrada** | `libroCodigo = "L02"`, `usuarioCodigo = "U01"` |
-| **Pasos** | 1. Navegar a `/prestamos`. <br> 2. Verificar que `L02` está deshabilitado en el selector con la etiqueta "(Stock: 0)". <br> 3. Enviar solicitud directa HTTP POST a `/prestamos/registrar` con `libroCodigo = "L02"` y `usuarioCodigo = "U01"`. |
-| **Resultado esperado** | 1. Error: "El libro con código L02 no tiene stock disponible para préstamo". <br> 2. No se crea ningún préstamo. |
-| **Evidencia sugerida** | Captura de pantalla del selector deshabilitado y mensaje de error del backend. |
+#### CP-DT-05 — Error por usuario inexistente (Regla R4)
+* **ID**: CP-DT-05
+* **Objetivo**: Verificar que el sistema rechaza la solicitud de préstamo si el código del usuario no existe registrado en el sistema.
+* **Medio de Ejecución**: Petición HTTP POST directa / Backend validation testing (Bypass de UI).
+* **Precondiciones**:
+  * El libro `L01` está registrado con stock = 3.
+  * El usuario con código `U999` no está registrado en el sistema.
+* **Datos de Entrada**: `libroCodigo = "L01"`, `usuarioCodigo = "U999"`
+* **Pasos**:
+  1. Enviar una petición HTTP POST directa a `/prestamos/registrar` con el parámetro `libroCodigo = "L01"` y `usuarioCodigo = "U999"`.
+* **Resultado Esperado**:
+  * La validación se ejecuta y verifica a nivel de backend. El servidor intercepta la petición, determina que el código de usuario no existe en la base de datos y lanza una excepción `IllegalArgumentException` con el mensaje: "El usuario con código U999 no existe". El stock de `L01` permanece intacto.
+* **Evidencia Sugerida**: Captura del log del servidor mostrando la traza de excepción `IllegalArgumentException` para el código de usuario no registrado.
 
 ---
 
-## 3.2 Casos de Prueba para Registrar Usuario (RF04)
+#### CP-DT-06 — Error por libro sin stock disponible (Regla R5)
+* **ID**: CP-DT-06
+* **Objetivo**: Verificar que el sistema rechaza un préstamo si el libro seleccionado no tiene stock disponible (stock = 0).
+* **Medio de Ejecución**: Interfaz de Usuario (UI) con verificación en Backend.
+* **Precondiciones**:
+  * El libro `L02` existe en catálogo con stock = 0 (Badge "Agotado").
+  * El usuario `U01` está registrado en el sistema.
+* **Datos de Entrada**: `libroCodigo = "L02"`, `usuarioCodigo = "U01"`
+* **Pasos**:
+  1. Navegar a `/prestamos`.
+  2. Verificar que en el menú desplegable del libro, el ejemplar `L02` se muestra deshabilitado o con la etiqueta indicativa "(Stock: 0)".
+  3. Realizar un bypass enviando un POST directo a `/prestamos/registrar` con `libroCodigo = "L02"` y `usuarioCodigo = "U01"`.
+* **Resultado Esperado**:
+  * El sistema backend rechaza la transacción y lanza una excepción `IllegalStateException` con el mensaje: "El libro con código L02 no tiene stock disponible para préstamo". No se crea ningún préstamo.
+* **Evidencia Sugerida**: Captura de pantalla de la UI mostrando el selector deshabilitado, y captura del log del servidor con la excepción lanzada.
 
 ---
 
-### CP-DT-07 — Error por objeto usuario nulo (Regla R1)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-DT-07 |
-| **Objetivo** | Verificar que el sistema lanza error al intentar persistir un objeto usuario nulo. |
-| **Precondiciones** | Acceso programático o prueba unitaria sobre `BibliotecaService`. |
-| **Datos de entrada** | `usuario = null` |
-| **Pasos** | 1. Invocar el método `registrarUsuario(null)` en la capa de servicios. |
-| **Resultado esperado** | Lanzamiento de `IllegalArgumentException` con mensaje "El usuario no puede ser nulo". |
-| **Evidencia sugerida** | Resultado de traza de JUnit / log de error. |
+## 3.2 Registrar Usuario (RF04)
+
+### a. List of Input Conditions and Output Actions
+* **Condiciones**: Objeto `usuario`, `usuario.codigo`, `usuario.nombre`, `usuario.email`, existencia previa del código en BD.
+* **Acciones**: Registro exitoso (A1), Error por objeto nulo (A2), Error por código vacío (A3), Error por nombre vacío (A4), Error por email vacío (A5), Error por código duplicado (A6).
+
+### b. Determine the Input Conditions
+* **C1**: Objeto usuario no nulo ($V/F$)
+* **C2**: `usuario.codigo` proporcionado ($V/F$)
+* **C3**: `usuario.nombre` proporcionado ($V/F$)
+* **C4**: `usuario.email` proporcionado ($V/F$)
+* **C5**: `usuario.codigo` ya registrado en BD ($V/F$)
+
+### c. Rationalize the Input Combinations
+La lógica secuencial de `BibliotecaService.registrarUsuario` implementa cortocircuito en el orden C1 -> C2 -> C3 -> C4 -> C5, reduciendo la tabla combinatoria a 6 reglas válidas.
+
+### d. Complete the Decision Table
+*(Ver tabla detallada en [02_Tabla_de_Decision.md](file:///c:/Users/danie/OneDrive/Documentos/Lab_PruebasDeSoftware/TestBlackBoxOtrogrupo/PS_Lab05/plan/02_Tabla_de_Decision.md#complete-the-decision-table-1) para R1 - R6).*
+
+### e. Design the Derived Test Cases
+
+#### CP-DT-07 — Error por objeto usuario nulo (Regla R1)
+* **ID**: CP-DT-07
+* **Objetivo**: Verificar que el sistema lanza una excepción al intentar persistir una referencia de usuario nula.
+* **Medio de Ejecución**: Pruebas de integración o test unitario (Capa de Servicio).
+* **Precondiciones**: Capa de servicio instanciada y en ejecución.
+* **Datos de Entrada**: `usuario = null`
+* **Pasos**:
+  1. Invocar el método de negocio `registrarUsuario(null)` directamente en la clase de servicios.
+* **Resultado Esperado**:
+  * Lanzamiento de `IllegalArgumentException` con mensaje "El usuario no puede ser nulo".
+* **Evidencia Sugerida**: Resultado del reporte de ejecución de JUnit indicando éxito en la aserción de la excepción.
 
 ---
 
-### CP-DT-08 — Error por código de usuario vacío o nulo (Regla R2)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-DT-08 |
-| **Objetivo** | Verificar que se rechaza el registro si el código de usuario no está presente. |
-| **Precondiciones** | Sistema operativo. |
-| **Datos de entrada** | `usuario.codigo = ""`, `usuario.nombre = "Daniel Prado"`, `usuario.email = "dprado@mail.com"` |
-| **Pasos** | 1. Navegar a `/usuarios`. <br> 2. Dejar el campo código vacío, llenar nombre e email. <br> 3. Enviar formulario (o enviar POST directo a `/usuarios/registrar`). |
-| **Resultado esperado** | 1. Excepción: "El código del usuario es requerido". <br> 2. El usuario no es persistido. |
-| **Evidencia sugerida** | Captura de pantalla del formulario con el mensaje de error. |
+#### CP-DT-08 — Error por código de usuario vacío o nulo (Regla R2)
+* **ID**: CP-DT-08
+* **Objetivo**: Verificar que se rechaza el registro del usuario si su código no está presente.
+* **Medio de Ejecución**: Interfaz de Usuario (UI).
+* **Precondiciones**: Acceso al formulario de usuarios.
+* **Datos de Entrada**: `usuario.codigo = ""`, `usuario.nombre = "Daniel Prado"`, `usuario.email = "dprado@mail.com"`
+* **Pasos**:
+  1. Navegar a la sección "Usuarios" (`/usuarios`).
+  2. Llenar los campos Nombre con "Daniel Prado" y Email con "dprado@mail.com". Dejar el campo Código vacío.
+  3. Hacer clic en "Registrar Usuario".
+* **Resultado Esperado**:
+  * El navegador bloquea la solicitud por validación de formulario (atributo `required`). Si se intenta forzar la petición mediante POST directo, el backend lanza una excepción `IllegalArgumentException` con mensaje: "El código del usuario es requerido".
+* **Evidencia Sugerida**: Captura del tooltip de validación HTML5 en la UI o mensaje de error redirigido.
 
 ---
 
-### CP-DT-09 — Error por nombre de usuario vacío o nulo (Regla R3)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-DT-09 |
-| **Objetivo** | Verificar que se rechaza el registro si el nombre de usuario no es proporcionado. |
-| **Precondiciones** | El código `U102` no está en uso. |
-| **Datos de entrada** | `usuario.codigo = "U102"`, `usuario.nombre = ""`, `usuario.email = "dprado@mail.com"` |
-| **Pasos** | 1. Enviar POST a `/usuarios/registrar` con código `U102`, nombre vacío e email válido. |
-| **Resultado esperado** | 1. Excepción: "El nombre del usuario es requerido". <br> 2. No se registra usuario. |
-| **Evidencia sugerida** | Log de excepción en la consola o respuesta HTTP. |
+#### CP-DT-09 — Error por nombre de usuario vacío o nulo (Regla R3)
+* **ID**: CP-DT-09
+* **Objetivo**: Verificar que se rechaza el registro del usuario si no se proporciona su nombre.
+* **Medio de Ejecución**: Petición HTTP POST directa (Bypass de UI).
+* **Precondiciones**: El código `U102` no está registrado.
+* **Datos de Entrada**: `usuario.codigo = "U102"`, `usuario.nombre = ""`, `usuario.email = "dprado@mail.com"`
+* **Pasos**:
+  1. Enviar una petición HTTP POST a `/usuarios/registrar` con el parámetro `codigo = "U102"`, `nombre` vacío e `email = "dprado@mail.com"`.
+* **Resultado Esperado**:
+  * El backend lanza una excepción `IllegalArgumentException` con mensaje: "El nombre del usuario es requerido". El usuario no se guarda.
+* **Evidencia Sugerida**: Captura del log del servidor con la excepción lanzada.
 
 ---
 
-### CP-DT-10 — Error por email de usuario vacío o nulo (Regla R4)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-DT-10 |
-| **Objetivo** | Verificar que se rechaza el registro si el email del usuario no es proporcionado. |
-| **Precondiciones** | El código `U102` no está en uso. |
-| **Datos de entrada** | `usuario.codigo = "U102"`, `usuario.nombre = "Daniel Prado"`, `usuario.email = ""` |
-| **Pasos** | 1. Enviar POST a `/usuarios/registrar` con código `U102`, nombre "Daniel Prado" e email vacío. |
-| **Resultado esperado** | 1. Excepción: "El email del usuario es requerido". <br> 2. No se registra usuario. |
-| **Evidencia sugerida** | Pantalla de redirección con el mensaje de error del backend. |
+#### CP-DT-10 — Error por email de usuario vacío o nulo (Regla R4)
+* **ID**: CP-DT-10
+* **Objetivo**: Verificar que se rechaza el registro del usuario si no se proporciona su correo electrónico.
+* **Medio de Ejecución**: Petición HTTP POST directa (Bypass de UI).
+* **Precondiciones**: El código `U102` no está registrado.
+* **Datos de Entrada**: `usuario.codigo = "U102"`, `usuario.nombre = "Daniel Prado"`, `usuario.email = ""`
+* **Pasos**:
+  1. Enviar una petición HTTP POST a `/usuarios/registrar` con `codigo = "U102"`, `nombre = "Daniel Prado"` y el parámetro `email` vacío.
+* **Resultado Esperado**:
+  * El backend lanza una excepción `IllegalArgumentException` con mensaje: "El email del usuario es requerido". Ningún usuario es persistido.
+* **Evidencia Sugerida**: Captura de pantalla de la traza de excepción en el servidor.
 
 ---
 
-### CP-DT-11 — Error por código de usuario ya registrado (duplicado) (Regla R5)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-DT-11 |
-| **Objetivo** | Verificar que no se permita registrar un usuario con un código que ya existe en el sistema. |
-| **Precondiciones** | El usuario con código `U01` ("Franco Calcina") ya existe en el sistema. |
-| **Datos de entrada** | `usuario.codigo = "U01"`, `usuario.nombre = "Daniel Prado"`, `usuario.email = "dprado@mail.com"` |
-| **Pasos** | 1. Navegar a `/usuarios`. <br> 2. Rellenar el código con `U01`, nombre con "Daniel Prado" e email. <br> 3. Presionar "Registrar Usuario". |
-| **Resultado esperado** | 1. Excepción: "Ya existe un usuario con el código: U01". <br> 2. No se guarda el registro duplicado. |
-| **Evidencia sugerida** | Captura de pantalla del mensaje de error por código duplicado. |
+#### CP-DT-11 — Error por código de usuario ya registrado (duplicado) (Regla R5)
+* **ID**: CP-DT-11
+* **Objetivo**: Verificar que no se permita registrar un usuario con un código identificador que ya existe en el sistema.
+* **Medio de Ejecución**: Interfaz de Usuario (UI).
+* **Precondiciones**: El usuario con código `U01` ("Franco Calcina") ya existe registrado en el sistema.
+* **Datos de Entrada**: `usuario.codigo = "U01"`, `usuario.nombre = "Daniel Prado"`, `usuario.email = "dprado@mail.com"`
+* **Pasos**:
+  1. Navegar a `/usuarios`.
+  2. Rellenar los campos: Código con `U01`, Nombre con "Daniel Prado" e Email con "dprado@mail.com".
+  3. Presionar "Registrar Usuario".
+* **Resultado Esperado**:
+  * El sistema procesa la solicitud, detecta el duplicado en BD y redirige mostrando el mensaje de error: "Ya existe un usuario con el código: U01". No se altera el usuario original.
+* **Evidencia Sugerida**: Captura de pantalla de la UI con la alerta del mensaje de error del backend.
 
 ---
 
-### CP-DT-12 — Registro de usuario exitoso (Regla R6)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-DT-12 |
-| **Objetivo** | Verificar el registro correcto de un nuevo usuario con datos válidos y código único. |
-| **Precondiciones** | El código `U102` no existe en la base de datos. |
-| **Datos de entrada** | `usuario.codigo = "U102"`, `usuario.nombre = "Daniel Prado"`, `usuario.email = "dprado@mail.com"` |
-| **Pasos** | 1. Registrar el usuario mediante el formulario `/usuarios`. <br> 2. Presionar "Registrar Usuario". <br> 3. Buscar el usuario registrado en el catálogo de usuarios. |
-| **Resultado esperado** | 1. Mensaje de éxito en la UI. <br> 2. El usuario aparece en la tabla de usuarios con código `U102`, nombre `Daniel Prado` e email `dprado@mail.com`. |
-| **Evidencia sugerida** | Captura de pantalla de la tabla de usuarios con el nuevo registro listado. |
+#### CP-DT-12 — Registro de usuario exitoso (Regla R6)
+* **ID**: CP-DT-12
+* **Objetivo**: Verificar el registro correcto de un nuevo usuario en la base de datos cuando se ingresan datos correctos y completos con código único.
+* **Medio de Ejecución**: Interfaz de Usuario (UI).
+* **Precondiciones**: El código `U102` no existe registrado en el sistema.
+* **Datos de Entrada**: `usuario.codigo = "U102"`, `usuario.nombre = "Daniel Prado"`, `usuario.email = "dprado@mail.com"`
+* **Pasos**:
+  1. Registrar el usuario mediante el formulario en `/usuarios` con el código `U102`, nombre `Daniel Prado` e email `dprado@mail.com`.
+  2. Presionar "Registrar Usuario".
+  3. Buscar al usuario registrado en la tabla del catálogo de usuarios.
+* **Resultado Esperado**:
+  * Mensaje de éxito en la interfaz: "Usuario registrado exitosamente". El registro aparece en la tabla con sus campos correspondientes.
+* **Evidencia Sugerida**: Captura de pantalla de la tabla de usuarios mostrando el nuevo lector agregado.
 
 ---
 
-## 3.3 Casos de Prueba para Registrar Libro (RF01)
-Aquí faltan mas casos de prueba CP-DT-19 — Error por autor vacio, CP-DT-20 — Error por categoría vacía, CP-DT-21 — Error por stock vacío
----
+## 3.3 Registrar Libro (RF01)
 
-### CP-DT-13 — Error por objeto libro nulo (Regla R1)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-DT-13 |
-| **Objetivo** | Verificar que el sistema lanza error al intentar persistir un objeto libro nulo. |
-| **Precondiciones** | Acceso programático o prueba unitaria sobre `BibliotecaService`. |
-| **Datos de entrada** | `libro = null` |
-| **Pasos** | 1. Invocar el método `registrarLibro(null)` en la capa de servicios. |
-| **Resultado esperado** | Lanzamiento de `IllegalArgumentException` con mensaje "El libro no puede ser nulo". |
-| **Evidencia sugerida** | Ejecución de JUnit en entorno de pruebas. |
+### a. List of Input Conditions and Output Actions
+* **Condiciones**: Objeto `libro`, `libro.codigo`, `libro.titulo`, `libro.autor`, `libro.categoria`, `libro.stock`, duplicidad de ID.
+* **Acciones**: Registro exitoso (A1), Error por libro nulo (A2), Error por código vacío (A3), Error por título vacío (A4), Error por stock negativo (A5), Error por código duplicado (A6), Bloqueo en UI por autor vacío (A7), Bloqueo en UI por categoría vacía (A8), Bloqueo en UI por stock vacío (A9).
 
----
+### b. Determine the Input Conditions
+* **C1**: Objeto libro no nulo ($V/F$)
+* **C2**: `libro.codigo` proporcionado ($V/F$)
+* **C3**: `libro.titulo` proporcionado ($V/F$)
+* **C4**: `libro.stock >= 0` ($V/F$)
+* **C5**: `libro.codigo` ya registrado en BD ($V/F$)
+* **C6**: `libro.autor` proporcionado en el formulario ($V/F$)
+* **C7**: `libro.categoria` proporcionada en el formulario ($V/F$)
+* **C8**: `libro.stock` proporcionado en el formulario ($V/F$)
 
-### CP-DT-14 — Error por código de libro vacío o nulo (Regla R2)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-DT-14 |
-| **Objetivo** | Verificar que se rechaza el registro del libro si el código no es proporcionado. |
-| **Precondiciones** | Acceso al formulario de libros. |
-| **Datos de entrada** | `libro.codigo = ""`, `libro.titulo = "Code Complete"`, `libro.autor = "Steve McConnell"`, `libro.stock = 2` |
-| **Pasos** | 1. Navegar a `/libros`. <br> 2. Dejar el código vacío, llenar título, autor y stock. <br> 3. Presionar "Registrar Libro". |
-| **Resultado esperado** | 1. Excepción: "El código del libro es requerido". <br> 2. No se guarda en BD. |
-| **Evidencia sugerida** | Captura de pantalla del formulario reflejando la excepción de validación. |
+### c. Rationalize the Input Combinations
+El backend valida estrictamente C1, C2, C3, C4, C5 de manera secuencial. Los campos de C6, C7 y C8 se restringen a nivel del formulario web por directiva HTML5, generando un comportamiento híbrido de validación.
 
----
+### d. Complete the Decision Table
+*(Ver tabla detallada en [02_Tabla_de_Decision.md](file:///c:/Users/danie/OneDrive/Documentos/Lab_PruebasDeSoftware/TestBlackBoxOtrogrupo/PS_Lab05/plan/02_Tabla_de_Decision.md#complete-the-decision-table-2) para R1 - R9).*
 
-### CP-DT-15 — Error por título de libro vacío o nulo (Regla R3)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-DT-15 |
-| **Objetivo** | Verificar que se rechaza el registro del libro si el título no es proporcionado. |
-| **Precondiciones** | El código `L50` no está en uso. |
-| **Datos de entrada** | `libro.codigo = "L50"`, `libro.titulo = ""`, `libro.autor = "Steve McConnell"`, `libro.stock = 2` |
-| **Pasos** | 1. Enviar solicitud POST directa a `/libros/registrar` con código `L50`, título vacío y stock = 2. |
-| **Resultado esperado** | 1. Excepción: "El título del libro es requerido". <br> 2. No se registra en BD. |
-| **Evidencia sugerida** | Log de error del servidor o cuerpo de respuesta HTTP 500/400. |
+### e. Design the Derived Test Cases
+
+#### CP-DT-13 — Error por objeto libro nulo (Regla R1)
+* **ID**: CP-DT-13
+* **Objetivo**: Verificar que el sistema lanza una excepción al intentar registrar un libro con referencia nula.
+* **Medio de Ejecución**: Pruebas de integración o test unitario (Capa de Servicio).
+* **Precondiciones**: Capa de servicio instanciada y en ejecución.
+* **Datos de Entrada**: `libro = null`
+* **Pasos**:
+  1. Invocar el método de negocio `registrarLibro(null)` directamente en la capa de servicio.
+* **Resultado Esperado**:
+  * Lanzamiento de `IllegalArgumentException` con mensaje "El libro no puede ser nulo".
+* **Evidencia Sugerida**: Reporte de ejecución de pruebas JUnit con aserción correcta.
 
 ---
 
-### CP-DT-16 — Error por stock de libro negativo (Regla R4)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-DT-16 |
-| **Objetivo** | Verificar que no se permita registrar un libro con valores de stock inferiores a cero. |
-| **Precondiciones** | El código `L50` no está en uso. |
-| **Datos de entrada** | `libro.codigo = "L50"`, `libro.titulo = "Code Complete"`, `libro.autor = "Steve McConnell"`, `libro.stock = -5` |
-| **Pasos** | 1. Enviar solicitud POST directa a `/libros/registrar` con código `L50`, título "Code Complete" y stock = -5. |
-| **Resultado esperado** | 1. Excepción: "El stock no puede ser negativo". <br> 2. No se registra en BD. |
-| **Evidencia sugerida** | Respuesta HTTP con el mensaje de error o captura del popup del sistema. |
+#### CP-DT-14 — Error por código de libro vacío o nulo (Regla R2)
+* **ID**: CP-DT-14
+* **Objetivo**: Verificar que se rechaza el registro del libro si el código del mismo no es proporcionado.
+* **Medio de Ejecución**: Interfaz de Usuario (UI).
+* **Precondiciones**: Acceso al formulario de libros.
+* **Datos de Entrada**: `libro.codigo = ""`, `libro.titulo = "Code Complete"`, `libro.autor = "Steve McConnell"`, `libro.categoria = "Software"`, `libro.stock = 2`
+* **Pasos**:
+  1. Navegar a la sección de Libros (`/libros`).
+  2. Rellenar los campos Título, Autor, Categoría y Stock con valores correctos. Dejar Código en blanco.
+  3. Hacer clic en "Registrar Libro".
+* **Resultado Esperado**:
+  * El navegador bloquea la acción debido al atributo `required` en el campo del código. Si se hace bypass por POST directo, el backend lanza una excepción `IllegalArgumentException` con mensaje: "El código del libro es requerido".
+* **Evidencia Sugerida**: Captura del tooltip de validación HTML5 en la UI.
 
 ---
 
-### CP-DT-17 — Error por código de libro ya registrado (duplicado) (Regla R5)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-DT-17 |
-| **Objetivo** | Verificar que no se pueda registrar un libro si su código ya está presente en el catálogo. |
-| **Precondiciones** | El libro con código `L01` ("El Psicoanalista") ya existe en la base de datos. |
-| **Datos de entrada** | `libro.codigo = "L01"`, `libro.titulo = "Code Complete"`, `libro.autor = "Steve McConnell"`, `libro.stock = 2` |
-| **Pasos** | 1. Navegar a `/libros`. <br> 2. Introducir código `L01`, título "Code Complete", autor y stock. <br> 3. Hacer clic en "Registrar Libro". |
-| **Resultado esperado** | 1. Excepción: "Ya existe un libro con el código: L01". <br> 2. El catálogo existente se mantiene inalterado. |
-| **Evidencia sugerida** | Captura del mensaje de error por duplicado. |
+#### CP-DT-15 — Error por título de libro vacío o nulo (Regla R3)
+* **ID**: CP-DT-15
+* **Objetivo**: Verificar que se rechaza el registro del libro si el título del mismo no es proporcionado.
+* **Medio de Ejecución**: Petición HTTP POST directa (Bypass de UI).
+* **Precondiciones**: El código `L50` no está registrado.
+* **Datos de Entrada**: `libro.codigo = "L50"`, `libro.titulo = ""`, `libro.autor = "Steve McConnell"`, `libro.categoria = "Software"`, `libro.stock = 2`
+* **Pasos**:
+  1. Enviar una petición HTTP POST a `/libros/registrar` con `codigo = "L50"`, `titulo` vacío, `autor = "Steve McConnell"`, `categoria = "Software"` y `stock = 2`.
+* **Resultado Esperado**:
+  * El backend procesa la solicitud y lanza una excepción `IllegalArgumentException` con el mensaje: "El título del libro es requerido". El libro no se guarda.
+* **Evidencia Sugerida**: Traza de error de excepción en consola del servidor.
 
 ---
 
-### CP-DT-18 — Registro de libro exitoso (Regla R6)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-DT-18 |
-| **Objetivo** | Verificar que un libro con datos correctos y código único sea guardado exitosamente. |
-| **Precondiciones** | El código `L50` no está registrado. |
-| **Datos de entrada** | `libro.codigo = "L50"`, `libro.titulo = "Code Complete"`, `libro.autor = "Steve McConnell"`, `libro.stock = 2` |
-| **Pasos** | 1. Registrar el libro mediante el formulario de `/libros`. <br> 2. Hacer clic en "Registrar Libro". <br> 3. Verificar que aparece listado en el catálogo. |
-| **Resultado esperado** | 1. Se visualiza un mensaje de éxito. <br> 2. El libro aparece en el catálogo con stock = 2 y badge "Disponible". |
-| **Evidencia sugerida** | Captura de pantalla de la tabla del catálogo mostrando el registro completo. |
+#### CP-DT-16 — Error por stock de libro negativo (Regla R4)
+* **ID**: CP-DT-16
+* **Objetivo**: Verificar que el sistema no permite registrar libros con valores de stock inferiores a cero.
+* **Medio de Ejecución**: Petición HTTP POST directa (Bypass de UI).
+* **Precondiciones**: El código `L50` no está registrado. El input de la UI solo tiene restricción `min="0"`.
+* **Datos de Entrada**: `libro.codigo = "L50"`, `libro.titulo = "Code Complete"`, `libro.autor = "Steve McConnell"`, `libro.categoria = "Software"`, `libro.stock = -5`
+* **Pasos**:
+  1. Enviar una petición HTTP POST directa a `/libros/registrar` con `codigo = "L50"`, `titulo = "Code Complete"`, `autor = "Steve McConnell"`, `categoria = "Software"` y `stock = -5`.
+* **Resultado Esperado**:
+  * El backend valida el stock y lanza una excepción `IllegalArgumentException` con el mensaje: "El stock no puede ser negativo".
+* **Evidencia Sugerida**: Mensaje de error retornado por la redirección o log del servidor.
+
+---
+
+#### CP-DT-17 — Error por código de libro ya registrado (duplicado) (Regla R5)
+* **ID**: CP-DT-17
+* **Objetivo**: Verificar que no se pueda registrar un libro si su código identificador ya existe registrado en el catálogo.
+* **Medio de Ejecución**: Interfaz de Usuario (UI).
+* **Precondiciones**: El libro con código `L01` ("El Psicoanalista") ya existe en la base de datos de la biblioteca.
+* **Datos de Entrada**: `libro.codigo = "L01"`, `libro.titulo = "Code Complete"`, `libro.autor = "Steve McConnell"`, `libro.categoria = "Software"`, `libro.stock = 2`
+* **Pasos**:
+  1. Navegar a `/libros`.
+  2. Introducir el código `L01`, y llenar el resto de campos (Título, Autor, Categoría, Stock).
+  3. Hacer clic en "Registrar Libro".
+* **Resultado Esperado**:
+  * El sistema procesa la solicitud, detecta que el identificador `L01` ya está en uso, y redirige mostrando el mensaje de error: "Ya existe un libro con el código: L01". El libro anterior no es sobrescrito.
+* **Evidencia Sugerida**: Captura de pantalla de la UI con la alerta del mensaje de error por código duplicado.
+
+---
+
+#### CP-DT-18 — Registro de libro exitoso (Regla R6)
+* **ID**: CP-DT-18
+* **Objetivo**: Verificar que un libro con datos correctos y código único sea guardado de forma exitosa en el inventario.
+* **Medio de Ejecución**: Interfaz de Usuario (UI).
+* **Precondiciones**: El código `L50` no está registrado en el catálogo.
+* **Datos de Entrada**: `libro.codigo = "L50"`, `libro.titulo = "Code Complete"`, `libro.autor = "Steve McConnell"`, `libro.categoria = "Software"`, `libro.stock = 2`
+* **Pasos**:
+  1. Rellenar todos los campos del formulario en `/libros` con los datos del libro `L50`.
+  2. Hacer clic en "Registrar Libro".
+  3. Comprobar que el registro aparece listado correctamente en la tabla inferior del catálogo.
+* **Resultado Esperado**:
+  * Mensaje de éxito: "Libro registrado exitosamente". El libro aparece listado con stock = 2 y el badge "Disponible".
+* **Evidencia Sugerida**: Captura de pantalla de la tabla del catálogo mostrando la nueva fila correspondiente al libro `L50`.
+
+---
+
+#### CP-DT-19 — Error en UI por autor vacío (Regla R7)
+* **ID**: CP-DT-19
+* **Objetivo**: Verificar el comportamiento del sistema ante un intento de registrar un libro con el campo autor vacío.
+* **Medio de Ejecución**: Comportamiento dual (UI bloqueada / Bypass por POST directa al Backend).
+* **Precondiciones**: El código `L60` no está en uso.
+* **Datos de Entrada**: `libro.codigo = "L60"`, `libro.titulo = "Clean Code"`, `libro.autor = ""`, `libro.categoria = "Software"`, `libro.stock = 5`
+* **Pasos**:
+  1. En UI: Intentar rellenar el formulario de `/libros` dejando "Autor" vacío y presionar "Registrar Libro".
+  2. En Backend (Bypass): Enviar una solicitud HTTP POST directa a `/libros/registrar` con el parámetro `autor` vacío.
+* **Resultado Esperado**:
+  * En UI: El navegador bloquea la acción mediante HTML5 mostrando un indicador de campo obligatorio.
+  * En Backend: Dado que el método `registrarLibro` de la capa de servicio no valida que el campo `autor` esté libre de nulos o vacíos, la solicitud es procesada con éxito y el libro se almacena en BD SQLite con autor en blanco (Brecha de validación a nivel de servicios).
+* **Evidencia Sugerida**: Captura del tooltip de bloqueo en la UI y captura de la base de datos con el registro exitoso del libro `L60` con autor vacío.
+
+---
+
+#### CP-DT-20 — Error en UI por categoría vacía (Regla R8)
+* **ID**: CP-DT-20
+* **Objetivo**: Verificar el comportamiento del sistema ante un intento de registrar un libro con el campo categoría vacío.
+* **Medio de Ejecución**: Comportamiento dual (UI bloqueada / Bypass por POST directa al Backend).
+* **Precondiciones**: El código `L61` no está en uso.
+* **Datos de Entrada**: `libro.codigo = "L61"`, `libro.titulo = "Clean Code"`, `libro.autor = "Martin"`, `libro.categoria = ""`, `libro.stock = 5`
+* **Pasos**:
+  1. En UI: Intentar rellenar el formulario de `/libros` dejando "Categoría" vacía y presionar "Registrar Libro".
+  2. En Backend (Bypass): Enviar una solicitud HTTP POST directa a `/libros/registrar` con el parámetro `categoria` vacío.
+* **Resultado Esperado**:
+  * En UI: El navegador bloquea la acción indicando que el campo es obligatorio.
+  * En Backend: El servicio procesa el registro y guarda el libro `L61` con categoría vacía debido a que no existe validación explícita para este atributo en el backend.
+* **Evidencia Sugerida**: Captura del tooltip de bloqueo en la UI y captura de la base de datos con el registro creado.
+
+---
+
+#### CP-DT-21 — Error en UI por stock vacío (Regla R9)
+* **ID**: CP-DT-21
+* **Objetivo**: Verificar el comportamiento del sistema al omitir el valor del stock.
+* **Medio de Ejecución**: Comportamiento dual (UI bloqueada / Bypass por POST directa al Backend).
+* **Precondiciones**: El código `L62` no está en uso.
+* **Datos de Entrada**: `libro.codigo = "L62"`, `libro.titulo = "Clean Code"`, `libro.autor = "Martin"`, `libro.categoria = "Software"`, `libro.stock = ""`
+* **Pasos**:
+  1. En UI: Intentar rellenar el formulario dejando "Stock" vacío y presionar "Registrar Libro".
+  2. En Backend (Bypass): Enviar una solicitud HTTP POST directa a `/libros/registrar` con el parámetro `stock` vacío.
+* **Resultado Esperado**:
+  * En UI: El navegador bloquea la acción indicando campo requerido.
+  * En Backend (Bypass): Spring MVC intenta enlazar los parámetros de la petición al objeto `Libro`. Al no poder parsear una cadena vacía en un entero primitivo (`int stock`), se genera un error de binding. Dado que el controlador atrapa las excepciones `IllegalArgumentException` y redirige, el error de binding se lanza como excepción HTTP (o se redirige con un mensaje del framework de Spring indicando error en la conversión de tipos). Si se realiza mediante prueba unitaria directa sobre el servicio (pasando una referencia vacía, no es posible ya que `int` no admite null), el parámetro por defecto toma valor 0, persistiendo con stock = 0.
+* **Evidencia Sugerida**: Captura de pantalla de la validación del navegador en UI, y captura del log del servidor con el error de binding para `stock` si se envía por POST.
 
 ---
 
 ## 3.4 Matrices de Trazabilidad: Regla → Caso de Prueba
 
 ### Tabla de Decisión 1: Registrar Préstamo (RF06)
-| Regla | Caso de Prueba | Condiciones Cubiertas | Resultado Esperado |
-|-------|---------------|----------------------|--------------------|
-| **R1** | CP-DT-02 | C1=F | A2: Código libro requerido |
-| **R2** | CP-DT-01 | C1=V, C2=V, C3=V, C4=V, C5=V | A1: Préstamo exitoso |
-| **R3** | CP-DT-06 | C1=V, C2=V, C3=V, C4=V, C5=F | A6: Sin stock disponible |
-| **R4** | CP-DT-05 | C1=V, C2=V, C3=V, C4=F | A5: Usuario no existe |
-| **R5** | CP-DT-04 | C1=V, C2=V, C3=F | A4: Código usuario requerido |
-| **R6** | CP-DT-03 | C1=V, C2=F | A3: Libro no existe |
+| Regla | Caso de Prueba | Condiciones Cubiertas | Resultado Esperado | Canal |
+|---|---|---|---|---|
+| **R1** | CP-DT-02 | C1 = F | A2: Código libro es requerido | Backend (POST) |
+| **R2** | CP-DT-04 | C1 = V, C3 = F | A4: Código usuario es requerido | Backend (POST) |
+| **R3** | CP-DT-03 | C1 = V, C3 = V, C2 = F | A3: Libro no existe | Backend (POST) |
+| **R4** | CP-DT-05 | C1 = V, C3 = V, C2 = V, C4 = F | A5: Usuario no existe | Backend (POST) |
+| **R5** | CP-DT-06 | C1 = V, C3 = V, C2 = V, C4 = V, C5 = F | A6: Sin stock disponible | UI / Backend |
+| **R6** | CP-DT-01 | C1 = V, C3 = V, C2 = V, C4 = V, C5 = V | A1: Préstamo exitoso | UI |
 
 ### Tabla de Decisión 2: Registrar Usuario (RF04)
-| Regla | Caso de Prueba | Condiciones Cubiertas | Resultado Esperado |
-|-------|---------------|----------------------|--------------------|
-| **R1** | CP-DT-07 | C1=F | A2: Objeto usuario nulo |
-| **R2** | CP-DT-08 | C1=V, C2=F | A3: Código usuario requerido |
-| **R3** | CP-DT-09 | C1=V, C2=V, C3=F | A4: Nombre usuario requerido |
-| **R4** | CP-DT-10 | C1=V, C2=V, C3=V, C4=F | A5: Email usuario requerido |
-| **R5** | CP-DT-11 | C1=V, C2=V, C3=V, C4=V, C5=V | A6: Código ya registrado |
-| **R6** | CP-DT-12 | C1=V, C2=V, C3=V, C4=V, C5=F | A1: Registro exitoso |
+| Regla | Caso de Prueba | Condiciones Cubiertas | Resultado Esperado | Canal |
+|---|---|---|---|---|
+| **R1** | CP-DT-07 | C1 = F | A2: Objeto usuario no puede ser nulo | Servicio (JUnit)|
+| **R2** | CP-DT-08 | C1 = V, C2 = F | A3: Código usuario es requerido | UI / Backend |
+| **R3** | CP-DT-09 | C1 = V, C2 = V, C3 = F | A4: Nombre usuario es requerido | Backend (POST) |
+| **R4** | CP-DT-10 | C1 = V, C2 = V, C3 = V, C4 = F | A5: Email usuario es requerido | Backend (POST) |
+| **R5** | CP-DT-11 | C1 = V, C2 = V, C3 = V, C4 = V, C5 = V | A6: Código usuario ya existe | UI |
+| **R6** | CP-DT-12 | C1 = V, C2 = V, C3 = V, C4 = V, C5 = F | A1: Usuario registrado con éxito | UI |
 
 ### Tabla de Decisión 3: Registrar Libro (RF01)
-| Regla | Caso de Prueba | Condiciones Cubiertas | Resultado Esperado |
-|-------|---------------|----------------------|--------------------|
-| **R1** | CP-DT-13 | C1=F | A2: Objeto libro nulo |
-| **R2** | CP-DT-14 | C1=V, C2=F | A3: Código libro requerido |
-| **R3** | CP-DT-15 | C1=V, C2=V, C3=F | A4: Título libro requerido |
-| **R4** | CP-DT-16 | C1=V, C2=V, C3=V, C4=F | A5: Stock no negativo |
-| **R5** | CP-DT-17 | C1=V, C2=V, C3=V, C4=V, C5=V | A6: Código ya registrado |
-| **R6** | CP-DT-18 | C1=V, C2=V, C3=V, C4=V, C5=F | A1: Registro exitoso |
+| Regla | Caso de Prueba | Condiciones Cubiertas | Resultado Esperado | Canal |
+|---|---|---|---|---|
+| **R1** | CP-DT-13 | C1 = F | A2: Objeto libro no puede ser nulo | Servicio (JUnit)|
+| **R2** | CP-DT-14 | C1 = V, C2 = F | A3: Código libro es requerido | UI / Backend |
+| **R3** | CP-DT-15 | C1 = V, C2 = V, C3 = F | A4: Título libro es requerido | Backend (POST) |
+| **R4** | CP-DT-16 | C1 = V, C2 = V, C3 = V, C4 = F | A5: Stock no puede ser negativo | Backend (POST) |
+| **R5** | CP-DT-17 | C1 = V, C2 = V, C3 = V, C4 = V, C5 = V | A6: Código libro ya existe | UI |
+| **R6** | CP-DT-18 | C1 = V, C2 = V, C3 = V, C4 = V, C5 = F, C6 = V, C7 = V, C8 = V | A1: Libro registrado con éxito | UI |
+| **R7** | CP-DT-19 | C1 = V, C2 = V, C3 = V, C4 = V, C5 = F, C6 = F | A7: Bloqueo UI (Autor vacío) / Éxito en Backend | UI / Backend |
+| **R8** | CP-DT-20 | C1 = V, C2 = V, C3 = V, C4 = V, C5 = F, C6 = V, C7 = F | A8: Bloqueo UI (Cat. vacía) / Éxito en Backend | UI / Backend |
+| **R9** | CP-DT-21 | C1 = V, C2 = V, C3 = V, C4 = V, C5 = F, C6 = V, C7 = V, C8 = F | A9: Bloqueo UI (Stock vacío) / Excepción de Binding | UI / Backend |
+
+
+
 
 # 4. Modelos de Transición de Estados
 
@@ -687,80 +927,86 @@ Este documento recopila todos los casos de prueba diseñados para validar las tr
 ---
 
 ### CP-ST-01 — Happy Path: Préstamo → Agotado → Devolución (S0 → S2 → S3)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-ST-01 |
-| **Objetivo** | Verificar el ciclo de vida de un préstamo individual cuando el libro tiene stock inicial = 1. |
-| **Precondiciones** | 1. Libro `L10` registrado con stock = 1 y badge "Disponible". <br> 2. Usuario `U10` registrado. |
-| **Datos de entrada** | `libroCodigo = "L10"`, `usuarioCodigo = "U10"` |
-| **Pasos** | 1. Registrar préstamo de `L10` a `U10`. <br> 2. Verificar que el stock de `L10` baja a 0 y muestra "Agotado". <br> 3. En la tabla de activos, seleccionar el préstamo e iniciar devolución. |
-| **Resultado esperado** | 1. El préstamo se crea y luego se devuelve con éxito. <br> 2. El stock final de `L10` se restaura a 1 y vuelve a "Disponible". |
-| **Evidencia sugerida** | Captura del stock del libro y de la tabla de activos antes y después de la devolución. |
+* **ID**: CP-ST-01
+* **Objetivo**: Verificar el ciclo de vida de un préstamo individual cuando el libro tiene stock inicial = 1, transicionando a Agotado y luego a Devuelto.
+* **Precondiciones**:
+  * Libro `L10` registrado con stock = 1 y badge "Disponible" (S0).
+  * Usuario `U10` registrado en el sistema.
+* **Datos de Entrada**: `libroCodigo = "L10"`, `usuarioCodigo = "U10"`
+* **Pasos**:
+  1. Registrar un préstamo del libro `L10` al usuario `U10`.
+  2. Verificar en el catálogo que el stock de `L10` baja a 0 y su badge cambia a "Agotado" (S2).
+  3. Navegar a la tabla de préstamos activos, seleccionar el préstamo correspondiente a `L10` e iniciar su devolución.
+* **Resultado Esperado**:
+  * El préstamo se registra exitosamente. Al agotarse el stock, el libro cambia de S0 a S2. Al registrarse la devolución del único préstamo activo, el préstamo pasa a inactivo, el stock final de `L10` se restaura a 1 y vuelve a mostrarse como "Disponible" (S3).
+* **Evidencia Sugerida**: Captura del stock de libros y de la tabla de activos antes y después de realizar la devolución.
 
 ---
 
 ### CP-ST-02 — Préstamo con stock suficiente (S0 → S1)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-ST-02 |
-| **Objetivo** | Verificar que prestar un libro con stock > 1 reduce el stock pero mantiene su badge "Disponible". |
-| **Precondiciones** | El libro `L11` tiene stock = 3. |
-| **Datos de entrada** | `libroCodigo = "L11"`, `usuarioCodigo = "U10"` |
-| **Pasos** | 1. Registrar préstamo de `L11` a `U10`. <br> 2. Navegar a catálogo y comprobar stock de `L11`. |
-| **Resultado esperado** | 1. Préstamo registrado. <br> 2. Stock disminuye a 2, manteniendo el badge "Disponible". |
-| **Evidencia sugerida** | Captura de pantalla del stock disminuido a 2 en la UI de libros. |
+* **ID**: CP-ST-02
+* **Objetivo**: Verificar que realizar el préstamo de un libro con stock > 1 decrementa su stock pero mantiene el estado de disponibilidad del libro.
+* **Precondiciones**: El libro `L11` está registrado con stock = 3 (S0). El usuario `U10` está registrado.
+* **Datos de Entrada**: `libroCodigo = "L11"`, `usuarioCodigo = "U10"`
+* **Pasos**:
+  1. Registrar un préstamo del libro `L11` al usuario `U10`.
+  2. Navegar al catálogo de libros y comprobar el estado e inventario de `L11`.
+* **Resultado Esperado**:
+  * El préstamo se guarda con éxito. El stock disminuye a 2, manteniendo el badge de disponibilidad "Disponible" (S1).
+* **Evidencia Sugerida**: Captura de pantalla de la fila del libro `L11` en el catálogo de libros mostrando stock = 2.
 
 ---
 
 ### CP-ST-03 — Transición inválida: Préstamo sin stock (S2 → S2)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-ST-03 |
-| **Objetivo** | Verificar que el sistema bloquea los préstamos si el stock del libro es 0. |
-| **Precondiciones** | El libro `L10` tiene stock = 0. |
-| **Datos de entrada** | `libroCodigo = "L10"`, `usuarioCodigo = "U10"` |
-| **Pasos** | 1. Forzar una petición POST a `/prestamos/registrar` con `L10` y `U10`. |
-| **Resultado esperado** | 1. Excepción: "El libro con código L10 no tiene stock disponible para préstamo". <br> 2. No se crea préstamo. |
-| **Evidencia sugerida** | Log del backend con la excepción `IllegalStateException`. |
+* **ID**: CP-ST-03
+* **Objetivo**: Verificar que el sistema bloquea y rechaza la creación de préstamos si el stock del libro seleccionado es igual a 0.
+* **Precondiciones**: El libro `L10` tiene stock = 0 en catálogo (S2). El usuario `U10` está registrado.
+* **Datos de Entrada**: `libroCodigo = "L10"`, `usuarioCodigo = "U10"`
+* **Pasos**:
+  1. Forzar una petición POST directa a `/prestamos/registrar` con `libroCodigo = "L10"` y `usuarioCodigo = "U10"` para bypass de deshabilitación de la UI.
+* **Resultado Esperado**:
+  * La solicitud es rechazada en la capa de servicios del backend. Se lanza una excepción `IllegalStateException` con el mensaje: "El libro con código L10 no tiene stock disponible para préstamo". No se crea ningún registro de préstamo.
+* **Evidencia Sugerida**: Traza del log del servidor con la excepción lanzada.
 
 ---
 
 ### CP-ST-04 — Transición inválida: Devolución duplicada (S3 → S3)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-ST-04 |
-| **Objetivo** | Verificar que no se puede devolver un préstamo que ya está marcado como inactivo. |
-| **Precondiciones** | Se tiene un préstamo con ID `5` previamente devuelto (`activo = false`). |
-| **Datos de entrada** | `prestamoId = 5` |
-| **Pasos** | 1. Enviar una petición POST directa a `/prestamos/devolver/5`. |
-| **Resultado esperado** | 1. Excepción: "El préstamo ya ha sido devuelto". <br> 2. No se altera el stock ni el registro. |
-| **Evidencia sugerida** | Captura del error retornado por el servidor. |
+* **ID**: CP-ST-04
+* **Objetivo**: Verificar que no se puede realizar la devolución de un préstamo que ya está inactivo (devuelto).
+* **Precondiciones**: Se cuenta con un préstamo registrado previamente con ID `5` marcado como devuelto (`activo = false`) (S3).
+* **Datos de Entrada**: `prestamoId = 5`
+* **Pasos**:
+  1. Enviar una petición HTTP POST directa a `/prestamos/devolver/5` simulando una re-ejecución del evento.
+* **Resultado Esperado**:
+  * El sistema backend valida el estado del préstamo, detecta que ya no está activo y lanza una excepción `IllegalStateException` con el mensaje: "El préstamo ya ha sido devuelto". El stock del libro y el estado de la base de datos permanecen sin cambios.
+* **Evidencia Sugerida**: Captura del error o la traza de excepción en la consola de Spring Boot.
 
 ---
 
 ### CP-ST-05 — Transición inválida: Eliminar libro con préstamos activos (S1/S2 → sin cambio)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-ST-05 |
-| **Objetivo** | Verificar que no se permite eliminar libros con préstamos vigentes. |
-| **Precondiciones** | El libro `L10` tiene un préstamo activo en BD. |
-| **Datos de entrada** | `codigo = "L10"` |
-| **Pasos** | 1. Intentar eliminar `L10` mediante POST a `/libros/eliminar/L10`. |
-| **Resultado esperado** | 1. Excepción: "No se puede eliminar el libro porque tiene préstamos activos". <br> 2. El libro permanece registrado. |
-| **Evidencia sugerida** | Mensaje de error emergente en la UI. |
+* **ID**: CP-ST-05
+* **Objetivo**: Verificar que no se permite la eliminación del catálogo de libros que poseen transacciones de préstamo vigentes.
+* **Precondiciones**: El libro `L10` posee al menos un préstamo activo registrado en la base de datos (Estado S1 o S2).
+* **Datos de Entrada**: `codigo = "L10"`
+* **Pasos**:
+  1. Intentar forzar la eliminación del libro `L10` enviando una petición HTTP POST a `/libros/eliminar/L10`.
+* **Resultado Esperado**:
+  * La operación es denegada por la capa de negocio. Se lanza una excepción `IllegalStateException` indicando: "No se puede eliminar el libro porque tiene préstamos activos". El libro permanece en el catálogo.
+* **Evidencia Sugerida**: Alerta de error desplegada en la interfaz tras la redirección del controlador.
 
 ---
 
 ### CP-ST-06 — Eliminar libro sin préstamos activos (S0/S3 → eliminado)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-ST-06 |
-| **Objetivo** | Verificar que se puede eliminar correctamente un libro que no posee préstamos activos. |
-| **Precondiciones** | Libro `L12` registrado sin préstamos activos vigentes. |
-| **Datos de entrada** | `codigo = "L12"` |
-| **Pasos** | 1. Ir a `/libros` y presionar "Eliminar" sobre `L12`. |
-| **Resultado esperado** | 1. Mensaje: "Libro eliminado exitosamente". <br> 2. El libro desaparece del catálogo. |
-| **Evidencia sugerida** | Catálogo sin la entrada del libro `L12`. |
+* **ID**: CP-ST-06
+* **Objetivo**: Verificar que se puede eliminar correctamente y de forma física un libro del catálogo si no posee préstamos activos pendientes en el sistema.
+* **Precondiciones**: Libro `L12` registrado en el catálogo sin registros de préstamos activos (Estado S0 o S3).
+* **Datos de Entrada**: `codigo = "L12"`
+* **Pasos**:
+  1. Ingresar a la sección de Libros (`/libros`).
+  2. Localizar la fila correspondiente a `L12` y presionar el botón "Eliminar (RF03)".
+* **Resultado Esperado**:
+  * El libro se elimina con éxito. Se muestra el mensaje "Libro eliminado exitosamente" y el registro desaparece permanentemente del catálogo y de la base de datos.
+* **Evidencia Sugerida**: Captura de pantalla de la UI tras la eliminación demostrando que `L12` ya no se encuentra listado.
 
 ---
 
@@ -769,80 +1015,90 @@ Este documento recopila todos los casos de prueba diseñados para validar las tr
 ---
 
 ### CP-ST-07 — Happy Path: Ciclo Completo del Libro (S0 → S1 → S2 → S3 → S2 → S1 → S0)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-ST-07 |
-| **Objetivo** | Validar la secuencia completa del libro: creación, préstamos parciales y totales, devoluciones parciales y totales, y remoción final. |
-| **Precondiciones** | El libro `L50` no existe en catálogo. Los usuarios `U01` y `U02` están registrados. |
-| **Datos de entrada** | `libro.codigo = "L50"`, `libro.titulo = "Refactoring"`, `libro.stock = 2` |
-| **Pasos** | 1. Registrar libro `L50` con stock = 2. (Verificar estado S1: Disponible, sin préstamos). <br> 2. Prestar `L50` a `U01`. (Verificar estado S2: Disponible, con préstamos activos, stock = 1). <br> 3. Prestar `L50` a `U02`. (Verificar estado S3: Agotado, con préstamos activos, stock = 0). <br> 4. Devolver préstamo de `U01`. (Verificar estado S2: Disponible, con préstamos activos, stock = 1). <br> 5. Devolver préstamo de `U02`. (Verificar estado S1: Disponible, sin préstamos activos, stock = 2). <br> 6. Eliminar libro `L50` del catálogo. (Verificar estado S0: Inexistente). |
-| **Resultado esperado** | Todos los cambios de estado y stock se ejecutan sin errores y coinciden con las precondiciones de negocio correspondientes a cada estado. |
-| **Evidencia sugerida** | Logs de base de datos indicando cambios de stock y eliminación final del libro. |
+* **ID**: CP-ST-07
+* **Objetivo**: Validar la secuencia de transiciones válidas completa del libro: creación, préstamos parciales y totales, devoluciones parciales y totales, y eliminación final.
+* **Precondiciones**: El libro `L50` no existe en catálogo (S0). Los usuarios `U01` y `U02` están registrados en la base de datos.
+* **Datos de Entrada**: `libro.codigo = "L50"`, `libro.titulo = "Refactoring"`, `libro.autor = "Fowler"`, `libro.categoria = "Software"`, `libro.stock = 2`
+* **Pasos**:
+  1. Registrar el libro `L50` con stock = 2. (Verificar estado S1: Disponible, sin préstamos).
+  2. Registrar préstamo de `L50` al usuario `U01`. (Verificar estado S2: Disponible, con préstamos activos, stock = 1).
+  3. Registrar préstamo de `L50` al usuario `U02`. (Verificar estado S3: Agotado, con préstamos activos, stock = 0).
+  4. Devolver préstamo de `U01`. (Verificar estado S2: Disponible, con préstamos activos, stock = 1).
+  5. Devolver préstamo de `U02`. (Verificar estado S1: Disponible, sin préstamos activos, stock = 2).
+  6. Eliminar el libro `L50` del catálogo. (Verificar estado S0: Inexistente).
+* **Resultado Esperado**:
+  * Todas las transiciones ocurren sin errores. El stock aumenta/disminuye adecuadamente y la eliminación se permite únicamente cuando no existen préstamos activos pendientes en el sistema.
+* **Evidencia Sugerida**: Logs del servidor o registros correspondientes en base de datos de cada cambio y eliminación final.
 
 ---
 
 ### CP-ST-08 — Registro de libro con stock inicial cero (S0 → S4)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-ST-08 |
-| **Objetivo** | Verificar que un libro puede registrarse directamente con stock = 0, y que puede eliminarse inmediatamente puesto que no tiene préstamos activos. |
-| **Precondiciones** | El código `L51` no está en uso. |
-| **Datos de entrada** | `libro.codigo = "L51"`, `libro.titulo = "No-Stock Book"`, `libro.stock = 0` |
-| **Pasos** | 1. Registrar libro `L51` con stock = 0. <br> 2. Verificar badge "Agotado" en catálogo. <br> 3. Intentar eliminar el libro `L51`. |
-| **Resultado esperado** | 1. Libro creado en estado S4 (Agotado, sin préstamos). <br> 2. Se elimina exitosamente transicionando a S0 ya que no cuenta con préstamos vigentes. |
-| **Evidencia sugerida** | Captura del registro recién creado con stock = 0 y confirmación de su borrado. |
+* **ID**: CP-ST-08
+* **Objetivo**: Verificar que un libro puede registrarse directamente con stock inicial = 0, y que es posible eliminarlo inmediatamente al no tener préstamos asociados.
+* **Precondiciones**: El código de libro `L51` no está registrado en el catálogo.
+* **Datos de Entrada**: `libro.codigo = "L51"`, `libro.titulo = "No-Stock Book"`, `libro.autor = "Desconocido"`, `libro.categoria = "Varios"`, `libro.stock = 0`
+* **Pasos**:
+  1. Registrar el libro `L51` con stock = 0.
+  2. Verificar en catálogo que aparece con badge "Agotado" (S4).
+  3. Proceder a eliminar el libro `L51` presionando "Eliminar".
+* **Resultado Esperado**:
+  * El libro se crea en estado S4. Se elimina exitosamente transicionando a S0 debido a que posee 0 préstamos activos asociados.
+* **Evidencia Sugerida**: Captura del registro en catálogo con stock = 0 y confirmación visual de su borrado.
 
 ---
 
 ### CP-ST-09 — Transición inválida: Préstamo sin stock en libro con stock inicial cero (S4 → S4)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-ST-09 |
-| **Objetivo** | Verificar que intentar prestar un libro registrado con stock = 0 es rechazado con error. |
-| **Precondiciones** | Libro `L51` registrado con stock = 0 (S4). El usuario `U01` existe. |
-| **Datos de entrada** | `libroCodigo = "L51"`, `usuarioCodigo = "U01"` |
-| **Pasos** | 1. Intentar registrar un préstamo para `L51` mediante POST directo a `/prestamos/registrar`. |
-| **Resultado esperado** | 1. El sistema rechaza la solicitud. <br> 2. Lanza `IllegalStateException` con el mensaje: "El libro con código L51 no tiene stock disponible para préstamo". |
-| **Evidencia sugerida** | Log del servidor mostrando el rechazo de la transacción de préstamo. |
+* **ID**: CP-ST-09
+* **Objetivo**: Verificar que intentar prestar un libro registrado con stock inicial de 0 es rechazado con error en el backend.
+* **Precondiciones**: Libro `L51` registrado en base de datos con stock = 0 (S4). El usuario `U01` existe.
+* **Datos de Entrada**: `libroCodigo = "L51"`, `usuarioCodigo = "U01"`
+* **Pasos**:
+  1. Enviar una petición HTTP POST directa a `/prestamos/registrar` con `libroCodigo = "L51"` y `usuarioCodigo = "U01"` (para saltar la validación visual de la UI).
+* **Resultado Esperado**:
+  * El servidor rechaza la solicitud lanzando una excepción `IllegalStateException` con el mensaje: "El libro con código L51 no tiene stock disponible para préstamo". No se crea ningún préstamo.
+* **Evidencia Sugerida**: Log del servidor mostrando el rechazo de la transacción.
 
 ---
 
 ### CP-ST-10 — Transición inválida: Intentar eliminar libro con stock parcial (S2 → S2)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-ST-10 |
-| **Objetivo** | Verificar que el sistema bloquea la eliminación de un libro que tiene stock disponible pero préstamos activos vigentes. |
-| **Precondiciones** | Libro `L52` registrado con stock = 2. Cuenta con 1 préstamo activo (Estado S2). |
-| **Datos de entrada** | `codigo = "L52"` |
-| **Pasos** | 1. Navegar a `/libros` y presionar "Eliminar" sobre el libro `L52`. |
-| **Resultado esperado** | 1. Excepción: "No se puede eliminar el libro porque tiene préstamos activos". <br> 2. El libro permanece en el catálogo y su stock no sufre modificaciones. |
-| **Evidencia sugerida** | Captura de pantalla de la ventana modal o alerta de error. |
+* **ID**: CP-ST-10
+* **Objetivo**: Verificar que el sistema bloquea la eliminación de un libro que tiene stock disponible pero préstamos activos vigentes en el sistema.
+* **Precondiciones**: El libro `L52` está registrado con stock inicial = 2 y posee 1 préstamo activo (Estado S2).
+* **Datos de Entrada**: `codigo = "L52"`
+* **Pasos**:
+  1. Navegar a `/libros` e intentar eliminar el libro `L52` presionando el botón "Eliminar (RF03)".
+* **Resultado Esperado**:
+  * El controlador captura la excepción lanzada en servicios y muestra la alerta de error: "No se puede eliminar el libro porque tiene préstamos activos". El libro permanece en el catálogo con stock = 1.
+* **Evidencia Sugerida**: Captura de pantalla de la alerta en la UI.
 
 ---
 
 ### CP-ST-11 — Devolución a stock parcial (S3 → S2)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-ST-11 |
-| **Objetivo** | Verificar que devolver un libro agotado (stock = 0) transiciona al libro a stock disponible (stock = 1) pero mantiene bloqueada su eliminación si persisten otros préstamos activos. |
-| **Precondiciones** | Libro `L53` con stock inicial = 2. Ambos ejemplares se encuentran prestados (Estado S3). |
-| **Datos de entrada** | ID del primer préstamo activo del libro `L53`. |
-| **Pasos** | 1. Registrar la devolución del primer préstamo de `L53`. <br> 2. Verificar que el catálogo muestra stock = 1 y badge "Disponible" (Estado S2). <br> 3. Intentar eliminar `L53` mediante solicitud POST de eliminación. |
-| **Resultado esperado** | 1. El libro recupera stock = 1 y cambia a Disponible. <br> 2. El intento de eliminar se rechaza con error de préstamos activos pendientes. |
-| **Evidencia sugerida** | Registro de la devolución y posterior rechazo de la eliminación en la terminal/interfaz. |
+* **ID**: CP-ST-11
+* **Objetivo**: Verificar que devolver un ejemplar de un libro agotado lo devuelve a stock disponible (stock = 1) pero mantiene bloqueada su eliminación si persisten otros préstamos activos.
+* **Precondiciones**: Libro `L53` registrado con stock = 2. Ambos ejemplares están prestados (Estado S3).
+* **Datos de Entrada**: ID del primer préstamo activo del libro `L53`.
+* **Pasos**:
+  1. Registrar la devolución del primer préstamo de `L53`.
+  2. Verificar que el catálogo muestra stock = 1 y badge "Disponible" (Estado S2).
+  3. Intentar eliminar `L53` enviando una solicitud POST de eliminación a `/libros/eliminar/L53`.
+* **Resultado Esperado**:
+  * La devolución se procesa exitosamente e incrementa el stock a 1. El libro pasa a S2 y el intento de eliminación es bloqueado con error de préstamos activos pendientes.
+* **Evidencia Sugerida**: Captura del incremento de stock en catálogo y del mensaje de error de eliminación posterior.
 
 ---
 
 ### CP-ST-12 — Transición inválida: Registro fallido por stock negativo (S0 → S0)
-| Campo | Detalle |
-|-------|---------|
-| **ID** | CP-ST-12 |
-| **Objetivo** | Verificar que el sistema rechaza la creación de un libro si se ingresa un stock menor a cero, permaneciendo el libro en estado no registrado. |
-| **Precondiciones** | El código `L54` no existe en catálogo. |
-| **Datos de entrada** | `libro.codigo = "L54"`, `libro.titulo = "Neg Stock"`, `libro.stock = -3` |
-| **Pasos** | 1. Intentar registrar el libro a través del formulario o de solicitud POST. |
-| **Resultado esperado** | 1. Excepción: "El stock no puede ser negativo". <br> 2. El libro `L54` no es creado en base de datos. |
-| **Evidencia sugerida** | Comprobación de que `L54` no aparece en el listado ni en consultas de base de datos. |
+* **ID**: CP-ST-12
+* **Objetivo**: Verificar que el sistema rechaza la creación de un libro si se ingresa un stock menor a cero, permaneciendo el libro en estado no registrado.
+* **Medio de Ejecución**: Petición HTTP POST directa (Bypass de UI).
+* **Precondiciones**: El código `L54` no existe registrado en la base de datos de la biblioteca.
+* **Datos de Entrada**: `libro.codigo = "L54"`, `libro.titulo = "Neg Stock"`, `libro.autor = "Martin"`, `libro.categoria = "Software"`, `libro.stock = -3`
+* **Pasos**:
+  1. Enviar una petición HTTP POST directa a `/libros/registrar` con stock = -3.
+* **Resultado Esperado**:
+  * El backend valida el stock, lanza una excepción `IllegalArgumentException` con el mensaje: "El stock no puede ser negativo". El libro `L54` no es creado en base de datos.
+* **Evidencia Sugerida**: Logs del servidor o verificación de base de datos de la ausencia de la clave `L54`.
 
 ---
 
@@ -850,9 +1106,9 @@ Este documento recopila todos los casos de prueba diseñados para validar las tr
 
 ### Modelo 1: Ciclo de Vida del Préstamo
 | Transición Evaluada | Tipo | Caso de Prueba |
-|--------------------|------|----------------|
+|---|:---:|---|
 | **S0 → S2** (Préstamo agota stock) | Válida | CP-ST-01 |
-| **S2 → S3** (Devolución último) | Válida | CP-ST-01 |
+| **S2 → S3** (Devolución último préstamo) | Válida | CP-ST-01 |
 | **S0 → S1** (Préstamo con stock > 1) | Válida | CP-ST-02 |
 | **S2 → S2** (Préstamo sin stock) | Inválida | CP-ST-03 |
 | **S3 → S3** (Devolución duplicada) | Inválida | CP-ST-04 |
@@ -861,7 +1117,7 @@ Este documento recopila todos los casos de prueba diseñados para validar las tr
 
 ### Modelo 2: Ciclo de Vida del Libro
 | Transición Evaluada | Tipo | Caso de Prueba |
-|--------------------|------|----------------|
+|---|:---:|---|
 | **S0 → S1** (Registrar stock > 0) | Válida | CP-ST-07 |
 | **S1 → S2** (Préstamo parcial) | Válida | CP-ST-07 |
 | **S2 → S3** (Préstamo total/agotado) | Válida | CP-ST-07 |
@@ -873,7 +1129,8 @@ Este documento recopila todos los casos de prueba diseñados para validar las tr
 | **S4 → S4** (Préstamo fallido stock 0) | Inválida | CP-ST-09 |
 | **S2 → S2** (Eliminar fallido stock > 0) | Inválida | CP-ST-10 |
 | **S3 → S3** (Eliminar fallido stock = 0) | Inválida | CP-ST-05, CP-ST-11 |
-| **S0 → S0** (Registro fallido stock < 0) | Inválida | CP-ST-12 | 
+| **S0 → S0** (Registro fallido stock < 0) | Inválida | CP-ST-12 |
+
 
 # 6. Códigos Fuente de PlantUML
 
@@ -1341,16 +1598,16 @@ Este informe presenta la conclusión técnica y metodológica sobre la aplicaci�
 
 ## 7.1 Resumen de Resultados y Cobertura
 
-La expansión del diseño de pruebas de caja negra permitió estructurar un total de **30 casos de prueba** altamente efectivos que cubren la lógica de validación de entradas y la integridad del comportamiento dinámico del sistema.
+La expansión del diseño de pruebas de caja negra permitió estructurar un total de **33 casos de prueba** altamente efectivos que cubren la lógica de validación de entradas y la integridad del comportamiento dinámico del sistema.
 
 | Técnica | Funcionalidad Seleccionada | Casos de Prueba | Cobertura Lograda |
 |---------|---------------------------|:---------------:|-------------------|
 | **Tabla de Decisión 1** | Registrar Préstamo (RF06) | 6 | 5 condiciones, 6 reglas racionalizadas (100% de caminos lógicos de validación). |
 | **Tabla de Decisión 2** | Registrar Usuario (RF04) | 6 | 5 condiciones, 6 reglas racionalizadas (validación de campos y unicidad de ID). |
-| **Tabla de Decisión 3** | Registrar Libro (RF01) | 6 | 5 condiciones, 6 reglas racionalizadas (valores numéricos y límites de stock). |
+| **Tabla de Decisión 3** | Registrar Libro (RF01) | 9 | 8 condiciones, 9 reglas racionalizadas (valores numéricos, límites de stock y validación de campos en UI). |
 | **Transición de Estados 1**| Ciclo de Vida del Préstamo | 6 | 4 estados discretos, 4 transiciones válidas y 3 inválidas evaluadas. |
 | **Transición de Estados 2**| Ciclo de Vida del Libro | 6 | 5 estados globales de inventario, 8 transiciones válidas y 4 inválidas evaluadas. |
-| **Total General** | — | **30** | **15 condiciones lógicas, 9 estados y 19 transiciones cubiertos en su totalidad.** |
+| **Total General** | — | **33** | **18 condiciones lógicas, 9 estados y 19 transiciones cubiertos en su totalidad.** |
 
 ---
 
@@ -1358,8 +1615,8 @@ La expansión del diseño de pruebas de caja negra permitió estructurar un tota
 
 ### 1. Tablas de Decisión
 Esta técnica se aplicó de manera ideal en los módulos de **Registrar Préstamo**, **Registrar Usuario** y **Registrar Libro** debido a que:
-* **Complejidad Combinatoria:** Cada una de estas operaciones evalúa simultáneamente al menos **5 condiciones booleanas** en la entrada (campos requeridos, tipos de datos, disponibilidad física en base de datos o unicidad de identificador).
-* **Eficiencia por Cortocircuito:** A través del análisis del orden de ejecución y la técnica de cortocircuito (donde una excepción interrumpe la ejecución de comprobaciones posteriores), se logró reducir las combinaciones lógicas teóricas de 2⁵ = 32 a **solo 6 reglas efectivas por tabla**, representando una **tasa de reducción del 81.25%**. Esto maximiza la cobertura del código reduciendo drásticamente el costo de ejecución manual o automatizada de pruebas.
+* **Complejidad Combinatoria:** Cada una de estas operaciones evalúa simultáneamente al menos **5 a 8 condiciones booleanas** en la entrada (campos requeridos, tipos de datos, disponibilidad física en base de datos o unicidad de identificador).
+* **Eficiencia por Cortocircuito:** A través del análisis del orden de ejecución y la técnica de cortocircuito (donde una excepción interrumpe la ejecución de comprobaciones posteriores), se logró reducir las combinaciones lógicas teóricas a solo 6 reglas para préstamos y usuarios ($81.25\%$ de reducción) y a 9 reglas efectivas para libros ($96.48\%$ de reducción, pasando de $2^8 = 256$ a solo $9$). Esto maximiza la cobertura del código reduciendo drásticamente el costo de ejecución manual o automatizada de pruebas.
 
 ### 2. Pruebas de Transición de Estados
 Se diseñaron dos modelos dinámicos para los ciclos de vida del **Préstamo** (transacción individual) y del **Libro** (entidad de inventario) debido a que:
@@ -1383,6 +1640,5 @@ En línea con las mejores prácticas de la ingeniería de software y la norma IS
 
 1. **Validaciones en Capas:** Se observó que el frontend del MVP implementa restricciones básicas HTML5 (`required`, `disabled` y selectores limitados). Sin embargo, el backend en [BibliotecaService.java](file:///c:/Users/danie/OneDrive/Documentos/Lab_PruebasDeSoftware/TestBlackBoxOtrogrupo/PS_Lab05/src/main/java/biblioteca/service/BibliotecaService.java) realiza una validación completa y robusta de las condiciones de negocio. Para ejecutar con éxito los casos de prueba de fallo lógico (como enviar datos vacíos o IDs inexistentes), es indispensable enviar peticiones POST directas al servidor para saltar las validaciones visuales del frontend.
 2. **Determinismo del Stock:** El modelo de transición demostró que la consistencia del sistema se mantiene gracias a operaciones atómicas. El incremento y decremento de stock se acopla directamente a la creación y devolución de préstamos, lo que previene condiciones de carrera o inconsistencias lógicas de stock en catálogo.
-3. **Formalismo del Reporte:** Los 30 casos de prueba resultantes proveen una cobertura del 100% de las transiciones válidas, transiciones inválidas identificadas, y las reglas racionalizadas de decisión, proporcionando a la cátedra un reporte formal, sólido, de nivel universitario y alineado a estándares internacionales de aseguramiento de calidad.
-
+3. **Formalismo del Reporte:** Los 33 casos de prueba resultantes proveen una cobertura del 100% de las transiciones válidas, transiciones inválidas identificadas, y las reglas racionalizadas de decisión, proporcionando a la cátedra un reporte formal, sólido, de nivel universitario y alineado a estándares internacionales de aseguramiento de calidad.
 
