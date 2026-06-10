@@ -412,7 +412,7 @@ Este documento presenta el diseño detallado de los casos de prueba derivados de
 | Objective | Verificar que el sistema rechaza la solicitud de préstamo si no se proporciona el código del usuario. |
 | Preconditions | El libro `L01` está registrado con stock = 3. |
 | Input Data | `libroCodigo = "L01"`<br>`usuarioCodigo = ""` |
-| Test Steps | 1. Enviar una petición HTTP POST directa a `/prestamos/registrar` con el parámetro `libroCodigo = "L01"` y `usuarioCodigo` vacío. |
+| Test Steps | 1. Enviar una petición directa a `/prestamos/registrar` con el parámetro `libroCodigo = "L01"` y `usuarioCodigo` vacío. |
 | Expected Result | Se detecta la condición, lanza una excepción con el mensaje: "El código del usuario es requerido". El stock del libro no sufre cambios. |
 | Suggested Evidence | Captura de error en el servidor o respuesta del la casilla. |
 
@@ -436,7 +436,7 @@ Este documento presenta el diseño detallado de los casos de prueba derivados de
 | Objective | Verificar que el sistema rechaza un préstamo si el libro seleccionado no tiene stock disponible (stock = 0). |
 | Preconditions | El libro `L02` existe en catálogo con stock = 0 (Badge "Agotado").<br>El usuario `U01` está registrado en el sistema. |
 | Input Data | `libroCodigo = "L02"`<br>`usuarioCodigo = "U01"` |
-| Test Steps | 1. Navegar a `/prestamos`.<br>2. Verificar que en el menú desplegable del libro, el ejemplar `L02` se muestra deshabilitado o con la etiqueta indicativa "(Stock: 0)".<br>3. Realizar un bypass enviando un POST directo a `/prestamos/registrar` con `libroCodigo = "L02"` y `usuarioCodigo = "U01"`. |
+| Test Steps | 1. Navegar a `/prestamos`.<br>2. Verificar que en el menú desplegable del libro, el ejemplar `L02` se muestra deshabilitado o con la etiqueta indicativa "(Stock: 0)".<br>3. Realizar un envio directo a `/prestamos/registrar` con `libroCodigo = "L02"` y `usuarioCodigo = "U01"`. |
 | Expected Result | El sistema rechaza la transacción y lanza una excepción con el mensaje: "El libro con código L02 no tiene stock disponible para préstamo". No se crea ningún préstamo. |
 | Suggested Evidence | Captura de pantalla de la UI mostrando el selector deshabilitado, y captura del servidor con la excepción lanzada. |
 
